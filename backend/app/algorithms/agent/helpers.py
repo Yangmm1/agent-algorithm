@@ -1,0 +1,61 @@
+from typing import Any
+
+from app.algorithms.helpers import make_step
+from app.schemas.step import StepAction, StepEvent
+
+
+def flow_step(
+    step: int,
+    *,
+    explanation: str,
+    panel: str,
+    nodes: list[dict[str, Any]],
+    edges: list[dict[str, Any]],
+    metrics: dict[str, Any] | None = None,
+    action: StepAction = StepAction.NOTE,
+) -> StepEvent:
+    return make_step(
+        step,
+        action,
+        explanation=explanation,
+        meta={
+            "flow": {
+                "panel": panel,
+                "nodes": nodes,
+                "edges": edges,
+                "metrics": metrics or {},
+            }
+        },
+    )
+
+
+def finish_flow(
+    steps: list[StepEvent],
+    step_idx: int,
+    *,
+    explanation: str,
+    panel: str,
+    nodes: list[dict[str, Any]],
+    edges: list[dict[str, Any]],
+    metrics: dict[str, Any],
+    summary: dict[str, Any],
+) -> tuple[list[StepEvent], dict[str, Any]]:
+    steps.append(
+        flow_step(
+            step_idx,
+            action=StepAction.DONE,
+            explanation=explanation,
+            panel=panel,
+            nodes=nodes,
+            edges=edges,
+            metrics=metrics,
+        )
+    )
+    return steps, summary
+
+
+def validate_agent_input(input_data: dict[str, Any]) -> None:
+    if input_data and "scenario" in input_data:
+        scenario = input_data["scenario"]
+        if scenario not in ("default", "advanced"):
+            raise ValueError("scenario 只能是 default 或 advanced")

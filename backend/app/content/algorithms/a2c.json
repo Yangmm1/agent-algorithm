@@ -1,0 +1,16 @@
+{
+  "id": "a2c",
+  "name": "A2C",
+  "category": "agent",
+  "chapter": "第9章 智能体算法",
+  "difficulty": 2,
+  "time_complexity": "O(T) rollout",
+  "space_complexity": "O(T)",
+  "stable": null,
+  "visualizer": "agent_flow",
+  "tags": ["Actor-Critic", "同步RL", "优势函数"],
+  "prerequisites": [],
+  "default_input": { "scenario": "default" },
+  "code_python": "# Advantage Actor-Critic\ntrajectory = rollout(actor, env, T)\nV = critic(states)\nA = returns - V\nactor_loss = -(log_prob * A).mean()\ncritic_loss = (V - returns).pow(2).mean()",
+  "code_line_map": { "init": 2, "compare": 4, "done": 6 }
+}

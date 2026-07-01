@@ -1,0 +1,16 @@
+{
+  "id": "drpo",
+  "name": "DRPO",
+  "category": "agent",
+  "chapter": "第9章 智能体算法",
+  "difficulty": 2,
+  "time_complexity": "O(1) per sample",
+  "space_complexity": "O(1)",
+  "stable": null,
+  "visualizer": "agent_flow",
+  "tags": ["直接奖励", "策略优化", "RLHF"],
+  "prerequisites": [],
+  "default_input": { "scenario": "default" },
+  "code_python": "# Direct Reward Policy Optimization\ny = sample(pi, x)\nR = reward_fn(x, y)\nloss = -R * log_prob(y, x)\nloss.backward()  # reward-weighted update",
+  "code_line_map": { "init": 2, "highlight": 3, "done": 5 }
+}

@@ -1,0 +1,16 @@
+{
+  "id": "grpo",
+  "name": "GRPO",
+  "category": "agent",
+  "chapter": "第9章 智能体算法",
+  "difficulty": 3,
+  "time_complexity": "O(G) group size",
+  "space_complexity": "O(G)",
+  "stable": null,
+  "visualizer": "agent_flow",
+  "tags": ["LLM对齐", "组相对优化", "RL微调"],
+  "prerequisites": [],
+  "default_input": { "scenario": "default" },
+  "code_python": "# Group Relative Policy Optimization\noutputs = [sample(x) for _ in range(G)]\nrewards = [R(x, y) for y in outputs]\nA = [r - mean(rewards) for r in rewards]\nloss = -sum(A_i * log_prob(y_i)).mean()",
+  "code_line_map": { "init": 2, "compare": 4, "done": 6 }
+}

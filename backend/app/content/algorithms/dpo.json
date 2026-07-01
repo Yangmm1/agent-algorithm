@@ -1,0 +1,16 @@
+{
+  "id": "dpo",
+  "name": "DPO",
+  "category": "agent",
+  "chapter": "第9章 智能体算法",
+  "difficulty": 3,
+  "time_complexity": "O(1) per pair",
+  "space_complexity": "O(1)",
+  "stable": null,
+  "visualizer": "agent_flow",
+  "tags": ["偏好对齐", "LLM微调", "无Reward Model"],
+  "prerequisites": [],
+  "default_input": { "scenario": "default" },
+  "code_python": "# Direct Preference Optimization\nloss = -log_sigmoid(\n    beta * (log_ratio(y_w) - log_ratio(y_l))\n)\n# log_ratio(y) = log pi(y|x) - log pi_ref(y|x)",
+  "code_line_map": { "init": 1, "compare": 2, "done": 4 }
+}

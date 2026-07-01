@@ -1,0 +1,16 @@
+{
+  "id": "gspo",
+  "name": "GSPO",
+  "category": "agent",
+  "chapter": "第9章 智能体算法",
+  "difficulty": 3,
+  "time_complexity": "O(G·L) seq length",
+  "space_complexity": "O(G)",
+  "stable": null,
+  "visualizer": "agent_flow",
+  "tags": ["LLM对齐", "序列级优化", "RL微调"],
+  "prerequisites": ["grpo"],
+  "default_input": { "scenario": "default" },
+  "code_python": "# Group Sequence Policy Optimization\nseqs = [sample_full_sequence(x) for _ in range(G)]\nR = [sequence_reward(x, y) for y in seqs]\nA = relative_advantage(R)\nloss = -sum(A_i * sum(log pi(y_i))).mean()",
+  "code_line_map": { "init": 2, "note": 4, "done": 6 }
+}

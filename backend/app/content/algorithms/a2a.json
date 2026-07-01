@@ -1,0 +1,16 @@
+{
+  "id": "a2a",
+  "name": "A2A 智能体通信",
+  "category": "agent",
+  "chapter": "第9章 智能体算法",
+  "difficulty": 2,
+  "time_complexity": "O(1) per message",
+  "space_complexity": "O(n) agents",
+  "stable": null,
+  "visualizer": "agent_flow",
+  "tags": ["多智能体", "Agent通信", "协作"],
+  "prerequisites": [],
+  "default_input": { "scenario": "default" },
+  "code_python": "# Agent-to-Agent Protocol\nmsg = agent_a.build_message(intent, state)\nagent_b.receive(msg)\nresponse = agent_b.reply()\nreward = env.step(actions)",
+  "code_line_map": { "init": 1, "note": 3, "done": 5 }
+}

@@ -1,0 +1,22 @@
+{
+  "id": "bubble_sort",
+  "name": "冒泡排序",
+  "category": "sorting",
+  "chapter": "第7章 排序",
+  "difficulty": 1,
+  "time_complexity": "O(n²)",
+  "space_complexity": "O(1)",
+  "stable": true,
+  "visualizer": "array",
+  "tags": ["比较排序", "原地排序"],
+  "prerequisites": [],
+  "default_input": {
+    "array": [5, 2, 8, 1, 9]
+  },
+  "code_python": "def bubble_sort(arr):\n    n = len(arr)\n    for i in range(n):\n        for j in range(0, n - i - 1):\n            if arr[j] > arr[j + 1]:\n                arr[j], arr[j + 1] = arr[j + 1], arr[j]\n    return arr",
+  "code_line_map": {
+    "compare": 4,
+    "swap": 5,
+    "done": 6
+  }
+}

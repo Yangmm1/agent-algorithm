@@ -1,0 +1,16 @@
+{
+  "id": "maddpg",
+  "name": "MADDPG",
+  "category": "agent",
+  "chapter": "第9章 智能体算法",
+  "difficulty": 3,
+  "time_complexity": "O(n) per step",
+  "space_complexity": "O(n·|S|)",
+  "stable": null,
+  "visualizer": "agent_flow",
+  "tags": ["多智能体RL", "Actor-Critic", "DDPG"],
+  "prerequisites": ["a2c"],
+  "default_input": { "scenario": "default" },
+  "code_python": "# Multi-Agent DDPG\nfor each agent i:\n    a_i = actor_i(o_i) + noise\nQ = critic(s, a_1, ..., a_n)\nactor_i += alpha * grad(Q, a_i)\ncritic.update(td_error)",
+  "code_line_map": { "init": 1, "pointer": 3, "done": 5 }
+}
