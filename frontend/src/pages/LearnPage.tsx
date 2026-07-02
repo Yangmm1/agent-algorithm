@@ -1,6 +1,7 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { Link, useParams } from "react-router-dom";
-import { fetchAlgorithm, runAlgorithm } from "../api/client";
+import { runAlgorithm, fetchAlgorithm } from "../api/client";
+import { EditableCodePanel } from "../components/code/EditableCodePanel";
 import { CodePanel } from "../components/code/CodePanel";
 import { ExplanationCard } from "../components/explain/ExplanationCard";
 import { AgentInputPanel } from "../components/input/AgentInputPanel";
@@ -8,11 +9,19 @@ import {
   ArrayInputPanel,
   parseArrayText,
 } from "../components/input/ArrayInputPanel";
+import { ModeToggle, type PageMode } from "../components/mode/ModeToggle";
 import { PlaybackBar } from "../components/playback/PlaybackBar";
 import { AgentFlowVisualizer } from "../components/visualizers/AgentFlowVisualizer";
 import { ArrayVisualizer } from "../components/visualizers/ArrayVisualizer";
+import { DraggableArrayVisualizer } from "../components/visualizers/DraggableArrayVisualizer";
+import { useDebouncedValue } from "../hooks/useDebouncedValue";
 import { usePlaybackStore } from "../stores/playbackStore";
 import type { AlgorithmMeta } from "../types";
+import {
+  buildPracticeCode,
+  parseCodeInput,
+  updateArrayInCode,
+} from "../utils/parseCodeInput";
 
 function isAgentAlgorithm(algorithm: AlgorithmMeta): boolean {
   return algorithm.visualizer === "agent_flow" || algorithm.category === "agent";
@@ -21,10 +30,17 @@ function isAgentAlgorithm(algorithm: AlgorithmMeta): boolean {
 export function LearnPage() {
   const { id = "" } = useParams();
   const [algorithm, setAlgorithm] = useState<AlgorithmMeta | null>(null);
+  const [pageMode, setPageMode] = useState<PageMode>("teach");
   const [arrayText, setArrayText] = useState("5,2,8,1,9");
   const [targetText, setTargetText] = useState("5");
+  const [codeDraft, setCodeDraft] = useState("");
+  const [liveArray, setLiveArray] = useState<number[] | null>(null);
+  const [parseError, setParseError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+
+  const skipCodeRunRef = useRef(false);
+  const debouncedCode = useDebouncedValue(codeDraft, 600);
 
   const {
     steps,
@@ -37,18 +53,33 @@ export function LearnPage() {
     stepForward,
   } = usePlaybackStore();
 
+  const needsTarget = algorithm?.id === "binary_search";
+  const agentMode = algorithm ? isAgentAlgorithm(algorithm) : false;
+
   useEffect(() => {
     reset();
+    setPageMode("teach");
     fetchAlgorithm(id)
       .then((meta) => {
         setAlgorithm(meta);
         const arr = meta.default_input.array;
-        if (Array.isArray(arr)) {
-          setArrayText(arr.join(","));
-        }
-        if (typeof meta.default_input.target === "number") {
-          setTargetText(String(meta.default_input.target));
-        }
+        const defaultArray = Array.isArray(arr) ? (arr as number[]) : [5, 2, 8, 1, 9];
+        const defaultTarget =
+          typeof meta.default_input.target === "number"
+            ? meta.default_input.target
+            : 5;
+
+        setArrayText(defaultArray.join(","));
+        setTargetText(String(defaultTarget));
+        setLiveArray(defaultArray);
+        setCodeDraft(
+          buildPracticeCode(
+            meta.code_python,
+            defaultArray,
+            defaultTarget,
+            meta.id === "binary_search",
+          ),
+        );
       })
       .catch((err: Error) =>
         setError(`${err.message}。请确认后端已在 8000 端口运行。`),
@@ -57,11 +88,7 @@ export function LearnPage() {
 
   useEffect(() => {
     if (!isPlaying || steps.length === 0) return;
-
-    const timer = window.setInterval(() => {
-      stepForward();
-    }, 800 / speed);
-
+    const timer = window.setInterval(() => stepForward(), 800 / speed);
     return () => window.clearInterval(timer);
   }, [isPlaying, speed, steps.length, stepForward]);
 
@@ -71,38 +98,111 @@ export function LearnPage() {
     }
   }, [currentStep, steps.length]);
 
-  const handleRun = async () => {
-    if (!algorithm) return;
-
-    try {
+  const runWithInput = useCallback(
+    async (input: Record<string, unknown>) => {
+      if (!algorithm) return;
       setError(null);
       setLoading(true);
-
-      let input: Record<string, unknown>;
-
-      if (isAgentAlgorithm(algorithm)) {
-        input = { scenario: "default" };
-      } else {
-        const array = parseArrayText(arrayText);
-        input = { array };
-
-        if (algorithm.id === "binary_search") {
-          const target = Number(targetText);
-          if (!Number.isInteger(target)) {
-            throw new Error("目标值必须是整数");
-          }
-          input.target = target;
+      try {
+        const result = await runAlgorithm(algorithm.id, input);
+        setRunResult(result);
+        if (Array.isArray(input.array)) {
+          setLiveArray(input.array as number[]);
         }
+      } catch (err) {
+        setError(err instanceof Error ? err.message : "运行失败");
+      } finally {
+        setLoading(false);
       }
+    },
+    [algorithm, setRunResult],
+  );
 
-      const result = await runAlgorithm(algorithm.id, input);
-      setRunResult(result);
+  const buildInputFromFields = useCallback((): Record<string, unknown> => {
+    if (!algorithm) return {};
+    if (agentMode) return { scenario: "default" };
+
+    const array = parseArrayText(arrayText);
+    const input: Record<string, unknown> = { array };
+    if (needsTarget) {
+      const target = Number(targetText);
+      if (!Number.isInteger(target)) throw new Error("目标值必须是整数");
+      input.target = target;
+    }
+    return input;
+  }, [algorithm, agentMode, arrayText, targetText, needsTarget]);
+
+  const handleRun = async () => {
+    try {
+      const input = buildInputFromFields();
+      await runWithInput(input);
     } catch (err) {
       setError(err instanceof Error ? err.message : "运行失败");
-    } finally {
-      setLoading(false);
     }
   };
+
+  const handleDragArrayChange = useCallback(
+    async (newArray: number[]) => {
+      if (!algorithm || agentMode) return;
+      skipCodeRunRef.current = true;
+      setLiveArray(newArray);
+      setArrayText(newArray.join(","));
+      setCodeDraft((prev) => updateArrayInCode(prev, newArray));
+
+      const input: Record<string, unknown> = { array: newArray };
+      if (needsTarget) {
+        input.target = Number(targetText);
+      }
+      await runWithInput(input);
+    },
+    [algorithm, agentMode, needsTarget, targetText, runWithInput],
+  );
+
+  useEffect(() => {
+    if (pageMode !== "practice" || !algorithm || agentMode) return;
+    if (skipCodeRunRef.current) {
+      skipCodeRunRef.current = false;
+      return;
+    }
+
+    try {
+      const parsed = parseCodeInput(debouncedCode, !!needsTarget);
+      setParseError(null);
+      setLiveArray(parsed.array);
+      setArrayText(parsed.array.join(","));
+      if (parsed.target !== undefined) {
+        setTargetText(String(parsed.target));
+      }
+
+      const input: Record<string, unknown> = { array: parsed.array };
+      if (needsTarget && parsed.target !== undefined) {
+        input.target = parsed.target;
+      }
+      void runWithInput(input);
+    } catch (err) {
+      setParseError(err instanceof Error ? err.message : "代码解析失败");
+    }
+  }, [debouncedCode, pageMode, algorithm, agentMode, needsTarget, runWithInput]);
+
+  useEffect(() => {
+    if (pageMode !== "practice" || !algorithm || agentMode) return;
+    try {
+      const parsed = parseCodeInput(codeDraft, !!needsTarget);
+      setParseError(null);
+      setLiveArray(parsed.array);
+      setArrayText(parsed.array.join(","));
+      if (parsed.target !== undefined) {
+        setTargetText(String(parsed.target));
+      }
+      const input: Record<string, unknown> = { array: parsed.array };
+      if (needsTarget && parsed.target !== undefined) {
+        input.target = parsed.target;
+      }
+      void runWithInput(input);
+    } catch {
+      // 等 debounced 解析或用户修正代码
+    }
+  }, [pageMode]);
 
   if (!algorithm) {
     return (
@@ -120,11 +220,11 @@ export function LearnPage() {
   }
 
   const currentStepData = steps[currentStep] ?? null;
-  const agentMode = isAgentAlgorithm(algorithm);
+  const isPractice = pageMode === "practice";
 
   return (
     <div className="mx-auto max-w-6xl space-y-4 px-4 py-8">
-      <div className="flex flex-wrap items-center justify-between gap-3">
+      <div className="flex flex-wrap items-start justify-between gap-4">
         <div>
           <Link to="/" className="text-sm text-indigo-600 hover:underline">
             ← 返回列表
@@ -133,49 +233,90 @@ export function LearnPage() {
           <p className="text-sm text-slate-600">
             {algorithm.chapter} · {algorithm.time_complexity} · {algorithm.space_complexity}
           </p>
-          {algorithm.tags.length > 0 && (
-            <p className="mt-1 text-xs text-slate-500">{algorithm.tags.join(" · ")}</p>
-          )}
         </div>
+        <ModeToggle mode={pageMode} onChange={setPageMode} />
       </div>
 
-      {agentMode ? (
+      {isPractice && (
+        <div className="rounded-lg border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-900">
+          <strong>练习模式：</strong>
+          {agentMode
+            ? "可编辑下方参考代码并运行演示；流程图逐步播放仍可用于理解。"
+            : "拖拽柱状图交换元素，或修改代码顶部的 arr = [...] ，系统会自动重新运行并更新可视化。"}
+        </div>
+      )}
+
+      {!isPractice && (
+        <>
+          {agentMode ? (
+            <AgentInputPanel
+              onRun={handleRun}
+              loading={loading}
+              error={error}
+              description={`${algorithm.name}：交互式概念演示，展示算法核心流程与组件关系。`}
+            />
+          ) : (
+            <ArrayInputPanel
+              arrayText={arrayText}
+              targetText={targetText}
+              showTarget={needsTarget}
+              onArrayChange={setArrayText}
+              onTargetChange={setTargetText}
+              onRun={handleRun}
+              onPreset={(array, target) => {
+                setArrayText(array.join(","));
+                if (target !== undefined) setTargetText(String(target));
+              }}
+              loading={loading}
+              error={error}
+            />
+          )}
+        </>
+      )}
+
+      {isPractice && agentMode && (
         <AgentInputPanel
           onRun={handleRun}
           loading={loading}
           error={error}
-          description={`${algorithm.name}：交互式概念演示，展示算法核心流程与组件关系。`}
-        />
-      ) : (
-        <ArrayInputPanel
-          arrayText={arrayText}
-          targetText={targetText}
-          showTarget={algorithm.id === "binary_search"}
-          onArrayChange={setArrayText}
-          onTargetChange={setTargetText}
-          onRun={handleRun}
-          onPreset={(array, target) => {
-            setArrayText(array.join(","));
-            if (target !== undefined) setTargetText(String(target));
-          }}
-          loading={loading}
-          error={error}
+          description="编辑代码后也可点此重新运行演示。"
         />
       )}
 
       <div className="grid gap-4 lg:grid-cols-2">
         {agentMode ? (
           <AgentFlowVisualizer step={currentStepData} />
+        ) : isPractice ? (
+          <DraggableArrayVisualizer
+            step={currentStepData}
+            liveArray={liveArray}
+            onArrayChange={handleDragArrayChange}
+          />
         ) : (
           <ArrayVisualizer step={currentStepData} />
         )}
+
         <div className="space-y-4">
           <ExplanationCard step={currentStepData} summary={summary} />
-          <CodePanel algorithm={algorithm} step={currentStepData} />
+          {isPractice ? (
+            <EditableCodePanel
+              algorithm={algorithm}
+              step={currentStepData}
+              code={codeDraft}
+              onChange={setCodeDraft}
+              parseError={parseError}
+            />
+          ) : (
+            <CodePanel algorithm={algorithm} step={currentStepData} />
+          )}
         </div>
       </div>
 
-      <PlaybackBar />
+      {(steps.length > 0 || loading) && <PlaybackBar />}
+
+      {isPractice && error && (
+        <p className="text-sm text-rose-600">{error}</p>
+      )}
     </div>
   );
 }
