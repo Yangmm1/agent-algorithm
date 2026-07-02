@@ -35,3 +35,14 @@ def test_binary_search_not_found():
         {},
     )
     assert summary["found"] is False
+
+
+def test_binary_search_preserves_unsorted_input():
+    steps, summary = run_algorithm(
+        "binary_search",
+        {"array": [9, 8, 5, 2, 1], "target": 5},
+        {},
+    )
+    assert steps[0].array == [9, 8, 5, 2, 1]
+    assert steps[0].meta.get("sorted") is False
+    assert summary["found"] is True

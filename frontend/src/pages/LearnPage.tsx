@@ -15,7 +15,6 @@ import { ReferencesPanel } from "../components/references/ReferencesPanel";
 import { PlaybackBar } from "../components/playback/PlaybackBar";
 import { AgentFlowVisualizer } from "../components/visualizers/AgentFlowVisualizer";
 import { ArrayVisualizer } from "../components/visualizers/ArrayVisualizer";
-import { DraggableArrayVisualizer } from "../components/visualizers/DraggableArrayVisualizer";
 import { useDebouncedValue } from "../hooks/useDebouncedValue";
 import { useLearningProgressStore } from "../stores/learningProgressStore";
 import { usePlaybackStore } from "../stores/playbackStore";
@@ -48,7 +47,10 @@ export function LearnPage() {
   const isCheckedIn = useLearningProgressStore((s) => s.isCheckedIn);
 
   const skipCodeRunRef = useRef(false);
+  const skipArraySyncRef = useRef(false);
   const debouncedCode = useDebouncedValue(codeDraft, 600);
+  const debouncedArrayText = useDebouncedValue(arrayText, 600);
+  const debouncedTargetText = useDebouncedValue(targetText, 600);
 
   const {
     steps,
@@ -217,6 +219,7 @@ export function LearnPage() {
       const parsed = parseCodeInput(debouncedCode, !!needsTarget);
       setParseError(null);
       setLiveArray(parsed.array);
+      skipArraySyncRef.current = true;
       setArrayText(parsed.array.join(","));
       if (parsed.target !== undefined) {
         setTargetText(String(parsed.target));
@@ -247,6 +250,7 @@ export function LearnPage() {
       const parsed = parseCodeInput(codeDraft, !!needsTarget);
       setParseError(null);
       setLiveArray(parsed.array);
+      skipArraySyncRef.current = true;
       setArrayText(parsed.array.join(","));
       if (parsed.target !== undefined) {
         setTargetText(String(parsed.target));
@@ -260,6 +264,36 @@ export function LearnPage() {
       // 等 debounced 解析或用户修正代码
     }
   }, [pageMode]);
+
+  useEffect(() => {
+    if (!algorithm || agentMode || pageMode !== "teach") return;
+    if (skipArraySyncRef.current) {
+      skipArraySyncRef.current = false;
+      return;
+    }
+
+    try {
+      const array = parseArrayText(debouncedArrayText);
+      setCodeDraft((prev) => {
+        let next = updateArrayInCode(prev, array);
+        if (needsTarget) {
+          const target = Number(debouncedTargetText);
+          if (!Number.isInteger(target)) return prev;
+          next = updateTargetInCode(next, target);
+        }
+        return next;
+      });
+    } catch {
+      // 等用户输入合法数组
+    }
+  }, [
+    debouncedArrayText,
+    debouncedTargetText,
+    pageMode,
+    algorithm,
+    agentMode,
+    needsTarget,
+  ]);
 
   useEffect(() => {
     if (!algorithm || agentMode) return;
@@ -321,7 +355,7 @@ export function LearnPage() {
       {!isPractice && !agentMode && (
         <div className="rounded-lg border border-indigo-200 bg-indigo-50 px-4 py-3 text-sm text-indigo-900">
           <strong>教学模式：</strong>
-          修改下方 Python 算法代码后，系统会<strong>真正执行你的实现</strong>并生成逐步可视化；代码行高亮来自实际运行轨迹。
+          修改上方数组或下方 Python 算法代码后，系统会<strong>自动执行你的实现</strong>（约 0.6s）并生成逐步可视化；代码行高亮来自实际运行轨迹。
         </div>
       )}
 
@@ -339,12 +373,19 @@ export function LearnPage() {
               arrayText={arrayText}
               targetText={targetText}
               showTarget={needsTarget}
+              showRunButton={false}
               onArrayChange={setArrayText}
               onTargetChange={setTargetText}
-              onRun={handleRun}
               onPreset={(array, target) => {
                 setArrayText(array.join(","));
                 if (target !== undefined) setTargetText(String(target));
+                setCodeDraft((prev) => {
+                  let next = updateArrayInCode(prev, array);
+                  if (target !== undefined && needsTarget) {
+                    next = updateTargetInCode(next, target);
+                  }
+                  return next;
+                });
               }}
               loading={loading}
               error={error}
@@ -366,9 +407,11 @@ export function LearnPage() {
         {agentMode ? (
           <AgentFlowVisualizer step={currentStepData} />
         ) : isPractice ? (
-          <DraggableArrayVisualizer
+          <ArrayVisualizer
             step={currentStepData}
             liveArray={liveArray}
+            loading={loading}
+            draggable
             onArrayChange={handleDragArrayChange}
           />
         ) : (

@@ -9,7 +9,7 @@ import sys
 from typing import Any
 
 from app.algorithms.helpers import make_step
-from app.core.validators import validate_array_input, validate_binary_search_input
+from app.core.validators import is_sorted_ascending, validate_array_input, validate_binary_search_input
 from app.schemas.step import StepAction
 from app.services.traced_list import TraceRecord, TracedList
 
@@ -82,11 +82,12 @@ def _execute_user_code(
     target: int | None,
     user_code: str,
 ) -> tuple[list[Any], dict[str, Any]]:
-    raw_records: list[TraceRecord] = []
+    raw_records: list[tuple[TraceRecord, list[int]]] = []
     line_tracer = _LineTracer(USER_CODE_FILENAME)
 
     def on_event(record: TraceRecord) -> None:
-        raw_records.append(record)
+        # 在事件触发时快照数组，避免 tuple 交换产生两次 swap 记录导致重放抵消
+        raw_records.append((record, traced_arr.copy()))
 
     traced_arr = TracedList(
         arr,
@@ -111,8 +112,17 @@ def _execute_user_code(
     finally:
         sys.settrace(None)
 
+    initial_array = list(arr)
     final_array = traced_arr.copy()
-    steps = _records_to_steps(raw_records, final_array, traced_arr, algorithm_id, target, result)
+    steps = _records_to_steps(
+        raw_records,
+        initial_array,
+        final_array,
+        traced_arr,
+        algorithm_id,
+        target,
+        result,
+    )
     summary = _build_summary(algorithm_id, final_array, traced_arr, target, result)
     return steps, summary
 
@@ -145,7 +155,8 @@ def _call_entry(func: Any, traced_arr: TracedList, target: int | None) -> Any:
 
 
 def _records_to_steps(
-    records: list[TraceRecord],
+    records: list[tuple[TraceRecord, list[int]]],
+    initial_array: list[int],
     final_array: list[int],
     traced_arr: TracedList,
     algorithm_id: str,
@@ -156,31 +167,33 @@ def _records_to_steps(
     step_idx = 0
 
     init_explanation = (
-        f"初始数组：{final_array}，目标值 target={target}"
+        f"初始数组：{initial_array}，目标值 target={target}"
         if target is not None
-        else f"初始数组：{traced_arr.copy()}"
+        else f"初始数组：{initial_array}"
     )
+    if target is not None and not is_sorted_ascending(initial_array):
+        init_explanation += "（提示：数组未升序排列，二分查找前提不满足，结果可能不正确）"
+    init_meta: dict[str, Any] = {}
+    if target is not None:
+        init_meta["target"] = target
+        init_meta["sorted"] = is_sorted_ascending(initial_array)
     steps.append(
         make_step(
             step_idx,
             StepAction.INIT,
-            array=traced_arr.copy(),
-            meta={"target": target} if target is not None else {},
+            array=list(initial_array),
+            meta=init_meta,
             explanation=init_explanation,
         )
     )
     step_idx += 1
 
-    current_array = traced_arr.copy()
-    for record in records:
+    for record, array_snapshot in records:
         action = _map_action(record.action)
         explanation = _explain_record(record, action, target)
         meta: dict[str, Any] = {}
         if record.code_line is not None:
             meta["code_line"] = record.code_line
-
-        if action in {StepAction.COMPARE, StepAction.SWAP, StepAction.SET}:
-            current_array = traced_arr.copy()
 
         steps.append(
             make_step(
@@ -189,7 +202,7 @@ def _records_to_steps(
                 indices=record.indices,
                 values=record.values,
                 pointers=record.pointers,
-                array=current_array,
+                array=list(array_snapshot),
                 meta=meta,
                 explanation=explanation,
             )

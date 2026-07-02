@@ -47,7 +47,7 @@ export function EditableCodePanel({
       <div className="mb-2 flex items-center justify-between">
         <h3 className="text-sm font-semibold text-slate-700">Python 代码（可编辑）</h3>
         <span className={`text-xs ${isTeach ? "text-indigo-600" : "text-emerald-600"}`}>
-          {isTeach ? "修改算法后点运行或约 0.6s 自动执行" : "修改后约 0.6s 自动运行"}
+          {isTeach ? "修改数组或算法后约 0.6s 自动执行" : "修改后约 0.6s 自动运行"}
         </span>
       </div>
 

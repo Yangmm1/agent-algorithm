@@ -4,10 +4,12 @@ interface Props {
   showTarget?: boolean;
   onArrayChange: (value: string) => void;
   onTargetChange?: (value: string) => void;
-  onRun: () => void;
+  onRun?: () => void;
   onPreset: (array: number[], target?: number) => void;
   loading?: boolean;
   error?: string | null;
+  /** 教学模式改为修改数组后自动运行，无需手动按钮 */
+  showRunButton?: boolean;
 }
 
 const PRESETS: { label: string; array: number[]; target?: number }[] = [
@@ -28,6 +30,7 @@ export function ArrayInputPanel({
   onPreset,
   loading = false,
   error = null,
+  showRunButton = true,
 }: Props) {
   return (
     <div className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm">
@@ -53,15 +56,21 @@ export function ArrayInputPanel({
           </label>
         )}
 
-        <button
-          type="button"
-          onClick={onRun}
-          disabled={loading}
-          className="rounded-lg bg-emerald-600 px-4 py-2 text-sm font-medium text-white hover:bg-emerald-700 disabled:opacity-60"
-        >
-          {loading ? "运行中..." : "运行"}
-        </button>
+        {showRunButton && onRun && (
+          <button
+            type="button"
+            onClick={onRun}
+            disabled={loading}
+            className="rounded-lg bg-emerald-600 px-4 py-2 text-sm font-medium text-white hover:bg-emerald-700 disabled:opacity-60"
+          >
+            {loading ? "运行中..." : "运行"}
+          </button>
+        )}
       </div>
+
+      {!showRunButton && (
+        <p className="mt-2 text-xs text-indigo-600">修改数组或点击预设后约 0.6s 自动运行</p>
+      )}
 
       <div className="mt-3 flex flex-wrap gap-2">
         {PRESETS.map((preset) => (

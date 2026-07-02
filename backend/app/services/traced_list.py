@@ -79,6 +79,8 @@ class TracedList:
         self._on_event = on_event
         self.comparisons = 0
         self.swaps = 0
+        # arr[i], arr[j] = arr[j], arr[i] 会连续触发两次 __setitem__，需合并为一次交换
+        self._pending_swap: tuple[int, int, int] | None = None
 
     def __len__(self) -> int:
         return len(self._data)
@@ -87,6 +89,19 @@ class TracedList:
         if isinstance(index, int):
             return _TraceValue(self, index, self._data[index])
         raise TypeError("TracedList 仅支持整数下标")
+
+    def _flush_pending_as_set(self) -> None:
+        if self._pending_swap is None:
+            return
+        index, _src_index, old_value = self._pending_swap
+        self._pending_swap = None
+        new_value = self._data[index]
+        if old_value != new_value:
+            self._emit(
+                "set",
+                indices=[index],
+                values=[old_value, new_value],
+            )
 
     def __setitem__(self, index: int, value: object) -> None:
         if not isinstance(index, int):
@@ -100,17 +115,35 @@ class TracedList:
         else:
             new_value = int(value)
 
+        if src_index is not None and src_index != index:
+            pending = self._pending_swap
+            if pending is not None and pending[0] == src_index and pending[1] == index:
+                self._data[index] = new_value
+                self._pending_swap = None
+                self.swaps += 1
+                left, right = pending[0], pending[1]
+                self._emit(
+                    "swap",
+                    indices=[left, right],
+                    values=[self._data[left], self._data[right]],
+                )
+                return
+
+            if pending is not None:
+                self._flush_pending_as_set()
+
+            old_value = self._data[index]
+            self._data[index] = new_value
+            self._pending_swap = (index, src_index, old_value)
+            return
+
+        if self._pending_swap is not None:
+            self._flush_pending_as_set()
+
         old_value = self._data[index]
         self._data[index] = new_value
 
-        if src_index is not None and src_index != index:
-            self.swaps += 1
-            self._emit(
-                "swap",
-                indices=[index, src_index],
-                values=[self._data[index], self._data[src_index]],
-            )
-        elif old_value != new_value:
+        if old_value != new_value:
             self._emit(
                 "set",
                 indices=[index],
@@ -118,9 +151,11 @@ class TracedList:
             )
 
     def copy(self) -> list[int]:
+        self._flush_pending_as_set()
         return list(self._data)
 
     def _record_compare(self, left: int, right: int) -> None:
+        self._flush_pending_as_set()
         self.comparisons += 1
         self._emit(
             "compare",
@@ -129,6 +164,7 @@ class TracedList:
         )
 
     def _record_compare_with_value(self, index: int, other: object) -> None:
+        self._flush_pending_as_set()
         self.comparisons += 1
         other_val = int(other) if isinstance(other, (int, _TraceValue)) else other
         if isinstance(other, _TraceValue):

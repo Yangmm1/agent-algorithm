@@ -26,9 +26,12 @@ def validate_array_input(input_data: dict) -> list[int]:
     return result
 
 
+def is_sorted_ascending(arr: list[int]) -> bool:
+    return all(arr[i] <= arr[i + 1] for i in range(len(arr) - 1))
+
+
 def validate_binary_search_input(input_data: dict) -> tuple[list[int], int]:
     arr = validate_array_input(input_data)
-    sorted_arr = sorted(arr)
 
     if "target" not in input_data:
         raise ValueError("input 必须包含 target 字段")
@@ -39,4 +42,4 @@ def validate_binary_search_input(input_data: dict) -> tuple[list[int], int]:
     if not MIN_INT <= target <= MAX_INT:
         raise ValueError(f"target 须在 {MIN_INT}–{MAX_INT} 之间")
 
-    return sorted_arr, target
+    return arr, target

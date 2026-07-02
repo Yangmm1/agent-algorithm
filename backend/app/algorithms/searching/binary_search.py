@@ -2,7 +2,7 @@ from typing import Any
 
 from app.algorithms.base import BaseStepGenerator
 from app.algorithms.helpers import make_step
-from app.core.validators import validate_binary_search_input
+from app.core.validators import is_sorted_ascending, validate_binary_search_input
 from app.schemas.step import StepAction
 
 
@@ -15,23 +15,24 @@ class BinarySearchGenerator(BaseStepGenerator):
     def generate(
         self, input_data: dict[str, Any], options: dict[str, Any]
     ) -> tuple[list[Any], dict[str, Any]]:
-        sorted_arr, target = validate_binary_search_input(input_data)
-        arr = list(sorted_arr)
+        arr, target = validate_binary_search_input(input_data)
+        arr = list(arr)
         steps = []
         step_idx = 0
         comparisons = 0
 
+        init_explanation = f"初始数组：{arr}，目标值 target={target}"
+        if not is_sorted_ascending(arr):
+            init_explanation += "（提示：数组未升序排列，二分查找前提不满足，结果可能不正确）"
+
         steps.append(
             make_step(
                 step_idx,
-                StepAction.NOTE,
+                StepAction.INIT,
                 array=arr.copy(),
                 values=[target],
-                meta={"target": target},
-                explanation=(
-                    f"二分查找要求有序数组。已排序为 {arr}，"
-                    f"目标值 target={target}"
-                ),
+                meta={"target": target, "sorted": is_sorted_ascending(arr)},
+                explanation=init_explanation,
             )
         )
         step_idx += 1
