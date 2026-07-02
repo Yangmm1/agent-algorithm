@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Link, useParams } from "react-router-dom";
-import { runAlgorithm, fetchAlgorithm } from "../api/client";
+import { runAlgorithm, fetchAlgorithm, fetchAlgorithms } from "../api/client";
 import { EditableCodePanel } from "../components/code/EditableCodePanel";
 import { CodePanel } from "../components/code/CodePanel";
 import { ExplanationCard } from "../components/explain/ExplanationCard";
@@ -10,11 +10,13 @@ import {
   parseArrayText,
 } from "../components/input/ArrayInputPanel";
 import { ModeToggle, type PageMode } from "../components/mode/ModeToggle";
+import { CheckInPanel } from "../components/progress/CheckInPanel";
 import { PlaybackBar } from "../components/playback/PlaybackBar";
 import { AgentFlowVisualizer } from "../components/visualizers/AgentFlowVisualizer";
 import { ArrayVisualizer } from "../components/visualizers/ArrayVisualizer";
 import { DraggableArrayVisualizer } from "../components/visualizers/DraggableArrayVisualizer";
 import { useDebouncedValue } from "../hooks/useDebouncedValue";
+import { useLearningProgressStore } from "../stores/learningProgressStore";
 import { usePlaybackStore } from "../stores/playbackStore";
 import type { AlgorithmMeta } from "../types";
 import {
@@ -40,6 +42,9 @@ export function LearnPage() {
   const [parseError, setParseError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [allAlgorithmIds, setAllAlgorithmIds] = useState<string[]>([]);
+  const [chapterAlgorithmIds, setChapterAlgorithmIds] = useState<string[]>([]);
+  const isCheckedIn = useLearningProgressStore((s) => s.isCheckedIn);
 
   const skipCodeRunRef = useRef(false);
   const debouncedCode = useDebouncedValue(codeDraft, 600);
@@ -88,6 +93,21 @@ export function LearnPage() {
         setError(`${err.message}。请确认后端已在 8000 端口运行。`),
       );
   }, [id, reset]);
+
+  useEffect(() => {
+    fetchAlgorithms()
+      .then((list) => {
+        setAllAlgorithmIds(list.map((item) => item.id));
+        if (algorithm) {
+          setChapterAlgorithmIds(
+            list.filter((item) => item.chapter === algorithm.chapter).map((item) => item.id),
+          );
+        }
+      })
+      .catch(() => {
+        // 打卡统计降级：仅用当前算法
+      });
+  }, [algorithm]);
 
   useEffect(() => {
     if (!isPlaying || steps.length === 0) return;
@@ -270,6 +290,8 @@ export function LearnPage() {
 
   const currentStepData = steps[currentStep] ?? null;
   const isPractice = pageMode === "practice";
+  const reachedEnd = steps.length > 0 && currentStep >= steps.length - 1;
+  const alreadyCheckedIn = isCheckedIn(algorithm.id);
 
   return (
     <div className="mx-auto max-w-6xl space-y-4 px-4 py-8">
@@ -370,6 +392,20 @@ export function LearnPage() {
       </div>
 
       {(steps.length > 0 || loading) && <PlaybackBar />}
+
+      {(reachedEnd || alreadyCheckedIn) && (
+        <CheckInPanel
+          algorithmId={algorithm.id}
+          algorithmName={algorithm.name}
+          chapter={algorithm.chapter}
+          mode={pageMode}
+          chapterAlgorithmIds={
+            chapterAlgorithmIds.length > 0 ? chapterAlgorithmIds : [algorithm.id]
+          }
+          totalAlgorithms={allAlgorithmIds.length > 0 ? allAlgorithmIds.length : 1}
+          visible={reachedEnd || alreadyCheckedIn}
+        />
+      )}
 
       {!agentMode && error && (
         <p className="text-sm text-rose-600">{error}</p>

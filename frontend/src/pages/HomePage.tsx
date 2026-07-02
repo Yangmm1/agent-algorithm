@@ -1,12 +1,15 @@
 import { useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import { fetchAlgorithms } from "../api/client";
+import { LearningProgressSummary } from "../components/progress/LearningProgressSummary";
+import { useLearningProgressStore } from "../stores/learningProgressStore";
 import type { AlgorithmMeta } from "../types";
 
 export function HomePage() {
   const [algorithms, setAlgorithms] = useState<AlgorithmMeta[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const isCheckedIn = useLearningProgressStore((s) => s.isCheckedIn);
 
   useEffect(() => {
     setLoading(true);
@@ -40,6 +43,10 @@ export function HomePage() {
         </p>
       </header>
 
+      {!loading && !error && algorithms.length > 0 && (
+        <LearningProgressSummary totalAlgorithms={algorithms.length} />
+      )}
+
       {loading && (
         <p className="rounded-lg border border-slate-200 bg-white p-4 text-slate-600">
           正在加载算法列表...
@@ -68,23 +75,37 @@ export function HomePage() {
           <section key={chapter}>
             <h2 className="mb-4 text-lg font-semibold text-slate-800">{chapter}</h2>
             <div className="grid gap-4 sm:grid-cols-2">
-              {items.map((algo) => (
+              {items.map((algo) => {
+                const done = isCheckedIn(algo.id);
+                return (
                 <Link
                   key={algo.id}
                   to={`/learn/${algo.id}`}
-                  className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm transition hover:border-indigo-300 hover:shadow"
+                  className={`rounded-xl border bg-white p-5 shadow-sm transition hover:shadow ${
+                    done
+                      ? "border-emerald-200 hover:border-emerald-300"
+                      : "border-slate-200 hover:border-indigo-300"
+                  }`}
                 >
                   <div className="flex items-start justify-between gap-3">
                     <h3 className="text-lg font-semibold">{algo.name}</h3>
-                    <span className="rounded-full bg-indigo-50 px-2 py-1 text-xs text-indigo-700">
-                      {algo.time_complexity}
-                    </span>
+                    <div className="flex shrink-0 items-center gap-2">
+                      {done && (
+                        <span className="rounded-full bg-emerald-100 px-2 py-1 text-xs font-medium text-emerald-800">
+                          已学习
+                        </span>
+                      )}
+                      <span className="rounded-full bg-indigo-50 px-2 py-1 text-xs text-indigo-700">
+                        {algo.time_complexity}
+                      </span>
+                    </div>
                   </div>
                   <p className="mt-2 text-sm text-slate-600">
                     {algo.tags.join(" · ")}
                   </p>
                 </Link>
-              ))}
+              );
+              })}
             </div>
           </section>
         ))}
