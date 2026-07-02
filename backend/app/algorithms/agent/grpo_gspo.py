@@ -4,6 +4,13 @@ from app.algorithms.agent.helpers import finish_flow, flow_step, validate_agent_
 from app.algorithms.base import BaseStepGenerator
 from app.schemas.step import StepAction
 
+GRPO_ITEMS = [
+    {"label": "回答 1", "text": "答案是 4", "reward": 0.2},
+    {"label": "回答 2", "text": "2+2=4，所以是 4", "reward": 0.8},
+    {"label": "回答 3", "text": "可能是 5", "reward": 0.5},
+    {"label": "回答 4", "text": "不知道", "reward": 0.1},
+]
+
 
 class GRPOGenerator(BaseStepGenerator):
     algorithm_id = "grpo"
@@ -21,14 +28,18 @@ class GRPOGenerator(BaseStepGenerator):
             flow_step(
                 idx,
                 action=StepAction.INIT,
-                panel="组采样",
-                explanation="GRPO（Group Relative Policy Optimization）：对同一 prompt 采样一组输出。",
-                nodes=[
-                    {"id": "prompt", "label": "Prompt x", "row": 0, "col": 1, "state": "active"},
-                    {"id": "g", "label": "Group G", "sublabel": "y₁,y₂,y₃,y₄", "row": 1, "col": 1, "state": "idle"},
-                ],
+                panel="同一问题，多种回答",
+                explanation="GRPO：对同一个问题，让模型一次生成 4 个不同回答。",
+                nodes=[],
                 edges=[],
-                metrics={"group_size": 4},
+                viz={
+                    "type": "group_compare",
+                    "caption": "像考试同一道题写 4 份答卷",
+                    "prompt": "问题：2 + 2 = ?",
+                    "mode": "sample",
+                    "items": [{**item, "advantage": None, "best": False} for item in GRPO_ITEMS],
+                    "mean_reward": None,
+                },
             )
         )
         idx += 1
@@ -36,13 +47,21 @@ class GRPOGenerator(BaseStepGenerator):
         steps.append(
             flow_step(
                 idx,
-                panel="组内奖励",
-                explanation="对组内每条输出计算奖励 r_i（如正确性、格式分）。",
-                nodes=[
-                    {"id": "g", "label": "Group G", "sublabel": "r=[0.2,0.8,0.5,0.1]", "row": 0, "col": 1, "state": "active"},
-                ],
+                panel="给每份答卷打分",
+                explanation="用规则/模型给每个回答打分（0~1），越高越好。",
+                nodes=[],
                 edges=[],
-                metrics={"r_max": 0.8, "r_min": 0.1},
+                viz={
+                    "type": "group_compare",
+                    "caption": "回答 2 得分最高 (0.8)，回答 4 最低 (0.1)",
+                    "prompt": "问题：2 + 2 = ?",
+                    "mode": "reward",
+                    "items": [
+                        {**item, "advantage": None, "best": item["reward"] == 0.8}
+                        for item in GRPO_ITEMS
+                    ],
+                    "mean_reward": 0.4,
+                },
             )
         )
         idx += 1
@@ -50,13 +69,23 @@ class GRPOGenerator(BaseStepGenerator):
         steps.append(
             flow_step(
                 idx,
-                panel="相对优势",
-                explanation="在组内计算相对优势：A_i = r_i - mean(r)，无需单独 Critic 网络。",
-                nodes=[
-                    {"id": "adv", "label": "Relative Advantage", "sublabel": "A=[-0.3,0.3,0,−0.4]", "row": 0, "col": 1, "state": "active"},
-                ],
+                panel="组内比高低",
+                explanation="不算绝对分数，只比「比组内平均高还是低」→ 相对优势 A。",
+                nodes=[],
                 edges=[],
-                metrics={"mean_r": 0.4},
+                viz={
+                    "type": "group_compare",
+                    "caption": "高于平均 → 加强；低于平均 → 减弱",
+                    "prompt": "问题：2 + 2 = ?",
+                    "mode": "advantage",
+                    "items": [
+                        {"label": "回答 1", "text": "答案是 4", "reward": 0.2, "advantage": -0.2, "best": False},
+                        {"label": "回答 2", "text": "2+2=4，所以是 4", "reward": 0.8, "advantage": +0.4, "best": True},
+                        {"label": "回答 3", "text": "可能是 5", "reward": 0.5, "advantage": +0.1, "best": False},
+                        {"label": "回答 4", "text": "不知道", "reward": 0.1, "advantage": -0.3, "best": False},
+                    ],
+                    "mean_reward": 0.4,
+                },
             )
         )
         idx += 1
@@ -64,13 +93,21 @@ class GRPOGenerator(BaseStepGenerator):
         steps.append(
             flow_step(
                 idx,
-                panel="策略更新",
-                explanation="用组内相对优势加权策略梯度，提升高奖励输出概率、压低低奖励输出。",
-                nodes=[
-                    {"id": "policy", "label": "Policy π_θ", "sublabel": "∇L_GRPO", "row": 0, "col": 1, "state": "active"},
-                ],
+                panel="调整模型",
+                explanation="让好回答更容易被生成，差回答概率下降。不需要单独的 Critic 网络。",
+                nodes=[],
                 edges=[],
-                metrics={"loss": 0.15},
+                viz={
+                    "type": "group_compare",
+                    "caption": "↑ 提高「2+2=4」类回答概率",
+                    "prompt": "问题：2 + 2 = ?",
+                    "mode": "update",
+                    "items": [
+                        {**item, "advantage": adv, "best": item["reward"] == 0.8}
+                        for item, adv in zip(GRPO_ITEMS, [-0.2, +0.4, +0.1, -0.3])
+                    ],
+                    "mean_reward": 0.4,
+                },
             )
         )
         idx += 1
@@ -79,12 +116,31 @@ class GRPOGenerator(BaseStepGenerator):
             steps,
             idx,
             panel="完成",
-            explanation="GRPO 用组内相对比较替代绝对奖励 baseline，适合 LLM RL 微调且无需 Critic。",
-            nodes=[{"id": "policy", "label": "Policy π_θ", "row": 0, "col": 1, "state": "active"}],
+            explanation="GRPO 口诀：一组回答内部比高低，不用额外价值网络。",
+            nodes=[],
             edges=[],
             metrics={"group_size": 4},
+            viz={
+                "type": "group_compare",
+                "caption": "✓ 模型更倾向生成高分回答",
+                "prompt": "问题：2 + 2 = ?",
+                "mode": "done",
+                "items": [
+                    {**item, "advantage": adv, "best": item["reward"] == 0.8}
+                    for item, adv in zip(GRPO_ITEMS, [-0.2, +0.4, +0.1, -0.3])
+                ],
+                "mean_reward": 0.4,
+            },
             summary={"paradigm": "LLM RL", "key_idea": "group-relative advantages"},
         )
+
+
+GSPO_ITEMS = [
+    {"label": "序列 1", "text": "简短回答：4", "reward": 0.3},
+    {"label": "序列 2", "text": "完整推导：2+2=4，因此答案为 4", "reward": 0.9},
+    {"label": "序列 3", "text": "中等长度解释...", "reward": 0.6},
+    {"label": "序列 4", "text": "错误长篇回答...", "reward": 0.2},
+]
 
 
 class GSPOGenerator(BaseStepGenerator):
@@ -103,13 +159,19 @@ class GSPOGenerator(BaseStepGenerator):
             flow_step(
                 idx,
                 action=StepAction.INIT,
-                panel="序列级分组",
-                explanation="GSPO（Group Sequence Policy Optimization）：在序列级别而非 token 级别做组优化。",
-                nodes=[
-                    {"id": "prompt", "label": "Prompt", "row": 0, "col": 1, "state": "active"},
-                    {"id": "seq", "label": "Full Sequences", "sublabel": "完整回答 y", "row": 1, "col": 1, "state": "idle"},
-                ],
+                panel="整段回答为一组",
+                explanation="GSPO 与 GRPO 类似，但按「整条回答」打分，不是逐词(token)。",
+                nodes=[],
                 edges=[],
+                viz={
+                    "type": "group_compare",
+                    "caption": "每条完整回答 = 一个整体",
+                    "prompt": "请解释冒泡排序原理",
+                    "mode": "sample",
+                    "level": "sequence",
+                    "items": [{**item, "advantage": None, "best": False} for item in GSPO_ITEMS],
+                    "mean_reward": None,
+                },
             )
         )
         idx += 1
@@ -117,13 +179,22 @@ class GSPOGenerator(BaseStepGenerator):
         steps.append(
             flow_step(
                 idx,
-                panel="序列采样",
-                explanation="采样 G 条完整序列 y_i，每条序列有整体 reward R(y_i)。",
-                nodes=[
-                    {"id": "seq", "label": "Sequences", "sublabel": "R=[0.3,0.9,0.6,0.2]", "row": 0, "col": 1, "state": "active"},
-                ],
+                panel="整段打分",
+                explanation="对完整序列给一个总分 R，长回答也作为一个整体评价。",
+                nodes=[],
                 edges=[],
-                metrics={"group_size": 4},
+                viz={
+                    "type": "group_compare",
+                    "caption": "序列 2 整体质量最高",
+                    "prompt": "请解释冒泡排序原理",
+                    "mode": "reward",
+                    "level": "sequence",
+                    "items": [
+                        {**item, "advantage": None, "best": item["reward"] == 0.9}
+                        for item in GSPO_ITEMS
+                    ],
+                    "mean_reward": 0.5,
+                },
             )
         )
         idx += 1
@@ -132,11 +203,21 @@ class GSPOGenerator(BaseStepGenerator):
             flow_step(
                 idx,
                 panel="序列级相对优势",
-                explanation="对整条序列计算相对优势，避免 token 级 credit assignment 噪声。",
-                nodes=[
-                    {"id": "adv", "label": "Sequence Advantage", "sublabel": "A_seq", "row": 0, "col": 1, "state": "active"},
-                ],
+                explanation="在组内比较整条序列的优劣，避免 token 级噪声。",
+                nodes=[],
                 edges=[],
+                viz={
+                    "type": "group_compare",
+                    "caption": "整条序列比组内平均高/低",
+                    "prompt": "请解释冒泡排序原理",
+                    "mode": "advantage",
+                    "level": "sequence",
+                    "items": [
+                        {**item, "advantage": adv, "best": item["reward"] == 0.9}
+                        for item, adv in zip(GSPO_ITEMS, [-0.2, +0.4, +0.1, -0.3])
+                    ],
+                    "mean_reward": 0.5,
+                },
             )
         )
         idx += 1
@@ -144,13 +225,22 @@ class GSPOGenerator(BaseStepGenerator):
         steps.append(
             flow_step(
                 idx,
-                panel="序列策略更新",
-                explanation="以序列 log-prob 之和作为优化对象，更新 π_θ 使高奖励序列概率上升。",
-                nodes=[
-                    {"id": "policy", "label": "Policy π_θ", "sublabel": "Σ log π(y_i|x)", "row": 0, "col": 1, "state": "active"},
-                ],
+                panel="更新生成策略",
+                explanation="提高高质量完整回答的出现概率，适合长文本对齐。",
+                nodes=[],
                 edges=[],
-                metrics={"loss": 0.12},
+                viz={
+                    "type": "group_compare",
+                    "caption": "优化「整段 log 概率」之和",
+                    "prompt": "请解释冒泡排序原理",
+                    "mode": "update",
+                    "level": "sequence",
+                    "items": [
+                        {**item, "advantage": adv, "best": item["reward"] == 0.9}
+                        for item, adv in zip(GSPO_ITEMS, [-0.2, +0.4, +0.1, -0.3])
+                    ],
+                    "mean_reward": 0.5,
+                },
             )
         )
         idx += 1
@@ -159,9 +249,21 @@ class GSPOGenerator(BaseStepGenerator):
             steps,
             idx,
             panel="完成",
-            explanation="GSPO 强调序列级优化，比 token 级 GRPO 更稳定，适合长文本生成对齐。",
-            nodes=[{"id": "policy", "label": "Policy π_θ", "row": 0, "col": 1, "state": "active"}],
+            explanation="GSPO = GRPO 的序列版，长文本 RL 更稳定。",
+            nodes=[],
             edges=[],
             metrics={"level": "sequence"},
+            viz={
+                "type": "group_compare",
+                "caption": "✓ 更倾向生成高质量长回答",
+                "prompt": "请解释冒泡排序原理",
+                "mode": "done",
+                "level": "sequence",
+                "items": [
+                    {**item, "advantage": adv, "best": item["reward"] == 0.9}
+                    for item, adv in zip(GSPO_ITEMS, [-0.2, +0.4, +0.1, -0.3])
+                ],
+                "mean_reward": 0.5,
+            },
             summary={"paradigm": "LLM RL", "key_idea": "sequence-level group optimization"},
         )

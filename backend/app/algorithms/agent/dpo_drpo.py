@@ -21,14 +21,26 @@ class DPOGenerator(BaseStepGenerator):
             flow_step(
                 idx,
                 action=StepAction.INIT,
-                panel="偏好数据",
-                explanation="DPO（Direct Preference Optimization）：从人类偏好构造 (x, y_w, y_l) 三元组。",
-                nodes=[
-                    {"id": "x", "label": "Prompt x", "row": 0, "col": 1, "state": "active"},
-                    {"id": "yw", "label": "y_w (chosen)", "sublabel": "偏好回答", "row": 1, "col": 0, "state": "active"},
-                    {"id": "yl", "label": "y_l (rejected)", "sublabel": "非偏好回答", "row": 1, "col": 2, "state": "active"},
-                ],
+                panel="人类二选一",
+                explanation="DPO 数据：同一问题，一个好回答 (chosen) 和一个差回答 (rejected)。",
+                nodes=[],
                 edges=[],
+                viz={
+                    "type": "preference",
+                    "caption": "人类标注：左边更好，右边更差",
+                    "prompt": "用户：如何学习算法？",
+                    "phase": "data",
+                    "chosen": {
+                        "title": "✓ 好回答 (chosen)",
+                        "text": "建议从基础数据结构开始，配合可视化工具逐步理解...",
+                        "score": None,
+                    },
+                    "rejected": {
+                        "title": "✗ 差回答 (rejected)",
+                        "text": "背就完了，不用理解。",
+                        "score": None,
+                    },
+                },
             )
         )
         idx += 1
@@ -36,17 +48,19 @@ class DPOGenerator(BaseStepGenerator):
         steps.append(
             flow_step(
                 idx,
-                panel="隐式奖励",
-                explanation="DPO 将 reward 隐含在策略比值中，无需单独训练 Reward Model。",
-                nodes=[
-                    {"id": "pi", "label": "Policy π_θ", "row": 0, "col": 0, "state": "active"},
-                    {"id": "ref", "label": "Reference π_ref", "row": 0, "col": 2, "state": "active"},
-                    {"id": "ratio", "label": "log π/π_ref", "row": 1, "col": 1, "state": "active"},
-                ],
-                edges=[
-                    {"from": "pi", "to": "ratio"},
-                    {"from": "ref", "to": "ratio", "highlight": True},
-                ],
+                panel="比较两个模型",
+                explanation="对比「当前模型 π」和「参考模型 π_ref」对两个回答的偏好程度。",
+                nodes=[],
+                edges=[],
+                viz={
+                    "type": "preference",
+                    "caption": "看当前模型是否比参考模型更偏好好回答",
+                    "prompt": "用户：如何学习算法？",
+                    "phase": "compare",
+                    "chosen": {"title": "✓ 好回答", "text": "建议从基础数据结构...", "score": 0.72},
+                    "rejected": {"title": "✗ 差回答", "text": "背就完了...", "score": 0.15},
+                    "models": {"current": "π_θ 当前", "reference": "π_ref 参考"},
+                },
             )
         )
         idx += 1
@@ -55,12 +69,18 @@ class DPOGenerator(BaseStepGenerator):
             flow_step(
                 idx,
                 panel="DPO 损失",
-                explanation="最小化 DPO loss：-log σ(β·(log π(y_w)/π_ref(y_w) - log π(y_l)/π_ref(y_l)))。",
-                nodes=[
-                    {"id": "loss", "label": "DPO Loss L", "sublabel": "偏好对比", "row": 0, "col": 1, "state": "active"},
-                ],
+                explanation="损失函数推动：好回答概率 ↑，差回答概率 ↓，同时不要离参考模型太远。",
+                nodes=[],
                 edges=[],
-                metrics={"beta": 0.1, "loss": 0.34},
+                viz={
+                    "type": "preference",
+                    "caption": "拉大 chosen 与 rejected 的概率差距",
+                    "prompt": "用户：如何学习算法？",
+                    "phase": "loss",
+                    "chosen": {"title": "✓ 好回答", "text": "...", "score": 0.72, "trend": "up"},
+                    "rejected": {"title": "✗ 差回答", "text": "...", "score": 0.15, "trend": "down"},
+                    "loss_value": 0.34,
+                },
             )
         )
         idx += 1
@@ -68,12 +88,18 @@ class DPOGenerator(BaseStepGenerator):
         steps.append(
             flow_step(
                 idx,
-                panel="策略更新",
-                explanation="梯度下降使 chosen 回答概率相对 rejected 上升，同时 KL 约束防止偏离 π_ref 过远。",
-                nodes=[
-                    {"id": "pi", "label": "Policy π_θ", "sublabel": "θ ← θ - ∇L", "row": 0, "col": 1, "state": "active"},
-                ],
+                panel="更新模型",
+                explanation="直接更新策略参数，无需单独训练 Reward Model 或 PPO 循环。",
+                nodes=[],
                 edges=[],
+                viz={
+                    "type": "preference",
+                    "caption": "模型更倾向生成 chosen 风格",
+                    "prompt": "用户：如何学习算法？",
+                    "phase": "update",
+                    "chosen": {"title": "✓ 好回答", "text": "...", "score": 0.85, "trend": "up"},
+                    "rejected": {"title": "✗ 差回答", "text": "...", "score": 0.08, "trend": "down"},
+                },
             )
         )
         idx += 1
@@ -82,13 +108,18 @@ class DPOGenerator(BaseStepGenerator):
             steps,
             idx,
             panel="完成",
-            explanation="DPO 直接从偏好对学习，跳过 RL 循环与 Reward Model，是对齐训练的主流方法之一。",
-            nodes=[
-                {"id": "yw", "label": "y_w ↑", "row": 0, "col": 0, "state": "active"},
-                {"id": "yl", "label": "y_l ↓", "row": 0, "col": 2, "state": "dim"},
-            ],
+            explanation="DPO 口诀：偏好对学习，跳过 Reward Model + RL 两阶段。",
+            nodes=[],
             edges=[],
             metrics={"loss": 0.34},
+            viz={
+                "type": "preference",
+                "caption": "✓ 对齐完成",
+                "prompt": "用户：如何学习算法？",
+                "phase": "done",
+                "chosen": {"title": "✓ 好回答", "text": "建议从基础数据结构...", "score": 0.85},
+                "rejected": {"title": "✗ 差回答", "text": "背就完了...", "score": 0.08},
+            },
             summary={"paradigm": "preference alignment", "key_idea": "implicit reward from policy ratio"},
         )
 
@@ -109,13 +140,18 @@ class DRPOGenerator(BaseStepGenerator):
             flow_step(
                 idx,
                 action=StepAction.INIT,
-                panel="直接奖励信号",
-                explanation="DRPO（Direct Reward Policy Optimization）：直接用标量 reward 监督策略，无需偏好对。",
-                nodes=[
-                    {"id": "x", "label": "Input x", "row": 0, "col": 1, "state": "active"},
-                    {"id": "y", "label": "Output y", "row": 1, "col": 1, "state": "idle"},
-                ],
+                panel="输入 → 输出 → 分数",
+                explanation="DRPO：模型生成回答，外部规则直接给出 0~1 分数。",
+                nodes=[],
                 edges=[],
+                viz={
+                    "type": "direct_reward",
+                    "caption": "不需要人类二选一，只要一个分数",
+                    "prompt": "1 + 2 = ?",
+                    "phase": "intro",
+                    "output": None,
+                    "reward": None,
+                },
             )
         )
         idx += 1
@@ -123,18 +159,18 @@ class DRPOGenerator(BaseStepGenerator):
         steps.append(
             flow_step(
                 idx,
-                panel="采样与评分",
-                explanation="策略生成输出 y，外部 reward 函数 R(x,y) 给出即时分数（如正确性、BLEU）。",
-                nodes=[
-                    {"id": "pi", "label": "Policy π_θ", "row": 0, "col": 0, "state": "active"},
-                    {"id": "y", "label": "Output y", "row": 0, "col": 2, "state": "active"},
-                    {"id": "r", "label": "Reward R(x,y)", "sublabel": "R=0.85", "row": 1, "col": 1, "state": "active"},
-                ],
-                edges=[
-                    {"from": "pi", "to": "y", "highlight": True},
-                    {"from": "y", "to": "r", "highlight": True},
-                ],
-                metrics={"R": 0.85},
+                panel="模型生成",
+                explanation="策略 π 根据输入生成一个回答。",
+                nodes=[],
+                edges=[],
+                viz={
+                    "type": "direct_reward",
+                    "caption": "模型给出回答",
+                    "prompt": "1 + 2 = ?",
+                    "phase": "generate",
+                    "output": "3",
+                    "reward": None,
+                },
             )
         )
         idx += 1
@@ -142,12 +178,39 @@ class DRPOGenerator(BaseStepGenerator):
         steps.append(
             flow_step(
                 idx,
-                panel="奖励加权更新",
-                explanation="用 reward 加权 log-prob：∇J = E[R(x,y) · ∇ log π_θ(y|x)]，高 reward 样本贡献更大。",
-                nodes=[
-                    {"id": "loss", "label": "Weighted Loss", "sublabel": "-R·log π", "row": 0, "col": 1, "state": "active"},
-                ],
+                panel="奖励函数打分",
+                explanation="Reward 函数检查回答是否正确/质量如何，返回 R=0.85。",
+                nodes=[],
                 edges=[],
+                viz={
+                    "type": "direct_reward",
+                    "caption": "分数越高 = 回答越好",
+                    "prompt": "1 + 2 = ?",
+                    "phase": "score",
+                    "output": "3",
+                    "reward": 0.85,
+                    "reward_label": "正确！R = 0.85",
+                },
+            )
+        )
+        idx += 1
+
+        steps.append(
+            flow_step(
+                idx,
+                panel="按分数更新",
+                explanation="R 越大，这次回答对模型参数的「强化」力度越大。",
+                nodes=[],
+                edges=[],
+                viz={
+                    "type": "direct_reward",
+                    "caption": "高分回答 → 提高其生成概率",
+                    "prompt": "1 + 2 = ?",
+                    "phase": "update",
+                    "output": "3",
+                    "reward": 0.85,
+                    "formula": "loss = -R × log π(回答|问题)",
+                },
             )
         )
         idx += 1
@@ -156,12 +219,18 @@ class DRPOGenerator(BaseStepGenerator):
             flow_step(
                 idx,
                 panel="与 DPO 对比",
-                explanation="DRPO 需要可计算的 reward；DPO 只需偏好排序。DRPO 更简单但 reward 设计是关键。",
-                nodes=[
-                    {"id": "drpo", "label": "DRPO", "sublabel": "scalar R", "row": 0, "col": 0, "state": "active"},
-                    {"id": "dpo", "label": "DPO", "sublabel": "pair (y_w,y_l)", "row": 0, "col": 2, "state": "idle"},
-                ],
+                explanation="DRPO 要设计 reward 函数；DPO 只需人类偏好排序。各有适用场景。",
+                nodes=[],
                 edges=[],
+                viz={
+                    "type": "direct_reward",
+                    "caption": "DRPO 更简单直接，但 reward 设计是关键",
+                    "prompt": "1 + 2 = ?",
+                    "phase": "compare",
+                    "output": "3",
+                    "reward": 0.85,
+                    "compare": {"drpo": "标量 reward R", "dpo": "偏好对 (好, 差)"},
+                },
             )
         )
         idx += 1
@@ -170,9 +239,17 @@ class DRPOGenerator(BaseStepGenerator):
             steps,
             idx,
             panel="完成",
-            explanation="DRPO 适合有明确 reward 信号的场景，是 RLHF 流水线中 Reward Model + PPO 的轻量替代思路。",
-            nodes=[{"id": "pi", "label": "Policy π_θ", "row": 0, "col": 1, "state": "active"}],
+            explanation="DRPO 适合有明确自动评分规则的场景（如数学题、代码测试）。",
+            nodes=[],
             edges=[],
             metrics={"R": 0.85},
+            viz={
+                "type": "direct_reward",
+                "caption": "✓ 模型被高分回答强化",
+                "prompt": "1 + 2 = ?",
+                "phase": "done",
+                "output": "3",
+                "reward": 0.85,
+            },
             summary={"paradigm": "direct reward alignment", "key_idea": "reward-weighted policy gradient"},
         )

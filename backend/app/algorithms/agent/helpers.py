@@ -12,6 +12,7 @@ def flow_step(
     nodes: list[dict[str, Any]],
     edges: list[dict[str, Any]],
     metrics: dict[str, Any] | None = None,
+    viz: dict[str, Any] | None = None,
     action: StepAction = StepAction.NOTE,
 ) -> StepEvent:
     return make_step(
@@ -24,6 +25,7 @@ def flow_step(
                 "nodes": nodes,
                 "edges": edges,
                 "metrics": metrics or {},
+                "viz": viz or {},
             }
         },
     )
@@ -39,6 +41,7 @@ def finish_flow(
     edges: list[dict[str, Any]],
     metrics: dict[str, Any],
     summary: dict[str, Any],
+    viz: dict[str, Any] | None = None,
 ) -> tuple[list[StepEvent], dict[str, Any]]:
     steps.append(
         flow_step(
@@ -49,6 +52,7 @@ def finish_flow(
             nodes=nodes,
             edges=edges,
             metrics=metrics,
+            viz=viz,
         )
     )
     return steps, summary

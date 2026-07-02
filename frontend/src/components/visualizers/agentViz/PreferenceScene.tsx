@@ -1,0 +1,99 @@
+interface AnswerSide {
+  title: string;
+  text: string;
+  score?: number | null;
+  trend?: string;
+}
+
+interface Props {
+  viz: Record<string, unknown>;
+}
+
+export function PreferenceScene({ viz }: Props) {
+  const prompt = String(viz.prompt ?? "");
+  const chosen = viz.chosen as AnswerSide;
+  const rejected = viz.rejected as AnswerSide;
+  const phase = String(viz.phase ?? "");
+  const lossValue = viz.loss_value as number | undefined;
+
+  return (
+    <div className="space-y-4">
+      <div className="rounded-xl border border-slate-200 bg-slate-50 px-4 py-2 text-sm">
+        <span className="text-xs text-slate-500">用户问题：</span>
+        <p className="font-medium text-slate-800">{prompt}</p>
+      </div>
+
+      <div className="grid gap-4 sm:grid-cols-2">
+        <AnswerCard
+          side={chosen}
+          variant="good"
+          trend={chosen?.trend}
+          highlight={phase === "loss" || phase === "update" || phase === "done"}
+        />
+        <AnswerCard
+          side={rejected}
+          variant="bad"
+          trend={rejected?.trend}
+          highlight={phase === "loss" || phase === "update"}
+        />
+      </div>
+
+      {phase === "compare" && viz.models != null && (
+        <p className="text-center text-xs text-slate-600">
+          对比 {(viz.models as { current: string; reference: string }).current} 与{" "}
+          {(viz.models as { current: string; reference: string }).reference} 的偏好差距
+        </p>
+      )}
+
+      {lossValue != null && (
+        <div className="rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-center">
+          <p className="text-xs text-amber-700">DPO 损失</p>
+          <p className="text-xl font-bold text-amber-900">L = {lossValue}</p>
+          <p className="mt-1 text-xs text-amber-800">目标：拉大 ✓ 与 ✗ 的概率差距</p>
+        </div>
+      )}
+
+      {(phase === "update" || phase === "done") && (
+        <div className="flex justify-center gap-8 text-center text-sm">
+          <span className="text-emerald-600">✓ 好回答 ↑ 概率上升</span>
+          <span className="text-rose-600">✗ 差回答 ↓ 概率下降</span>
+        </div>
+      )}
+    </div>
+  );
+}
+
+function AnswerCard({
+  side,
+  variant,
+  trend,
+  highlight,
+}: {
+  side: AnswerSide;
+  variant: "good" | "bad";
+  trend?: string;
+  highlight?: boolean;
+}) {
+  const isGood = variant === "good";
+  return (
+    <div
+      className={`rounded-2xl border-2 p-4 transition-all ${
+        isGood
+          ? `border-emerald-400 bg-emerald-50 ${highlight ? "ring-2 ring-emerald-300" : ""}`
+          : `border-rose-300 bg-rose-50 ${highlight ? "opacity-80" : ""}`
+      }`}
+    >
+      <p className={`text-sm font-bold ${isGood ? "text-emerald-800" : "text-rose-800"}`}>
+        {side?.title}
+      </p>
+      <p className="mt-2 text-xs leading-relaxed text-slate-700">{side?.text}</p>
+      {side?.score != null && (
+        <div className="mt-3 flex items-center justify-between">
+          <span className="text-lg font-bold text-slate-800">{side.score.toFixed(2)}</span>
+          {trend === "up" && <span className="text-emerald-600">↑ 提升</span>}
+          {trend === "down" && <span className="text-rose-600">↓ 降低</span>}
+        </div>
+      )}
+    </div>
+  );
+}
