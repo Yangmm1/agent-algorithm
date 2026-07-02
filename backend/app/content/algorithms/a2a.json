@@ -12,5 +12,30 @@
   "prerequisites": [],
   "default_input": { "scenario": "default" },
   "code_python": "# Agent-to-Agent Protocol\nmsg = agent_a.build_message(intent, state)\nagent_b.receive(msg)\nresponse = agent_b.reply()\nreward = env.step(actions)",
-  "code_line_map": { "init": 1, "note": 3, "done": 5 }
+  "code_line_map": { "init": 1, "note": 3, "done": 5 },
+  "content_level": "introductory",
+  "disclaimer": "概念演示：展示 Agent2Agent (A2A) 开放协议的消息协作流程，非强化学习训练算法。与 MCP（Agent-Tool）互补。",
+  "last_reviewed": "2026-07-03",
+  "references": [
+    {
+      "type": "documentation",
+      "title": "Agent2Agent (A2A) Protocol Specification",
+      "authors": "Linux Foundation / Google",
+      "year": 2025,
+      "url": "https://a2a-protocol.org/latest/specification/",
+      "role": "primary"
+    },
+    {
+      "type": "documentation",
+      "title": "A2A Protocol - Official Site",
+      "url": "https://a2a-protocol.org/dev/",
+      "role": "secondary"
+    },
+    {
+      "type": "documentation",
+      "title": "A2A GitHub Repository",
+      "url": "https://github.com/a2aproject/A2A",
+      "role": "secondary"
+    }
+  ]
 }

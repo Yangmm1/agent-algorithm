@@ -11,6 +11,35 @@
   "tags": ["LLM对齐", "序列级优化", "RL微调"],
   "prerequisites": ["grpo"],
   "default_input": { "scenario": "default" },
-  "code_python": "# Group Sequence Policy Optimization\nseqs = [sample_full_sequence(x) for _ in range(G)]\nR = [sequence_reward(x, y) for y in seqs]\nA = relative_advantage(R)\nloss = -sum(A_i * sum(log pi(y_i))).mean()",
-  "code_line_map": { "init": 2, "note": 4, "done": 6 }
+  "code_python": "# Group Sequence Policy Optimization\nseqs = [sample_full_sequence(x) for _ in range(G)]\nR = [sequence_reward(x, y) for y in seqs]\nA = relative_advantage(R)\nloss = -sum(A_i * s_i(theta) * log pi(y_i)).mean()  # s_i: sequence-level ratio",
+  "code_line_map": { "init": 2, "note": 4, "done": 6 },
+  "content_level": "introductory",
+  "disclaimer": "概念演示：强调「优化单位与奖励单位一致」——GSPO 用序列级 importance ratio，而非 GRPO 的 token 级 ratio。",
+  "last_reviewed": "2026-07-03",
+  "references": [
+    {
+      "type": "paper",
+      "title": "Group Sequence Policy Optimization",
+      "authors": "Zheng et al. (Qwen Team)",
+      "year": 2025,
+      "url": "https://arxiv.org/abs/2507.18071",
+      "doi": "10.48550/arXiv.2507.18071",
+      "role": "primary"
+    },
+    {
+      "type": "tutorial",
+      "title": "RLHF Book - GSPO (sequence-level importance ratios)",
+      "url": "https://rlhfbook.com/c/06-policy-gradients",
+      "role": "secondary"
+    },
+    {
+      "type": "paper",
+      "title": "DeepSeekMath (GRPO baseline)",
+      "authors": "Shao et al.",
+      "year": 2024,
+      "url": "https://arxiv.org/abs/2402.03300",
+      "doi": "10.48550/arXiv.2402.03300",
+      "role": "secondary"
+    }
+  ]
 }

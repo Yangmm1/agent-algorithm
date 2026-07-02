@@ -12,5 +12,34 @@
   "prerequisites": [],
   "default_input": { "scenario": "default" },
   "code_python": "# Advantage Actor-Critic\ntrajectory = rollout(actor, env, T)\nV = critic(states)\nA = returns - V\nactor_loss = -(log_prob * A).mean()\ncritic_loss = (V - returns).pow(2).mean()",
-  "code_line_map": { "init": 2, "compare": 4, "done": 6 }
+  "code_line_map": { "init": 2, "compare": 4, "done": 6 },
+  "content_level": "introductory",
+  "disclaimer": "概念演示：展示 Actor-Critic 同步更新流程，省略 GAE、熵正则等工程细节。A2C 为 A3C 的同步实现变体。",
+  "last_reviewed": "2026-07-03",
+  "references": [
+    {
+      "type": "paper",
+      "title": "Asynchronous Methods for Deep Reinforcement Learning",
+      "authors": "Mnih et al.",
+      "year": 2016,
+      "url": "https://arxiv.org/abs/1602.01783",
+      "doi": "10.48550/arXiv.1602.01783",
+      "role": "primary"
+    },
+    {
+      "type": "tutorial",
+      "title": "Spinning Up - Actor-Critic Methods",
+      "url": "https://spinningup.openai.com/en/latest/algorithms/vpg.html",
+      "role": "secondary"
+    },
+    {
+      "type": "textbook",
+      "title": "Reinforcement Learning: An Introduction",
+      "authors": "Sutton, Barto",
+      "year": 2018,
+      "url": "http://incompleteideas.net/book/the-book-2nd.html",
+      "locator": "第13章 Actor-Critic",
+      "role": "secondary"
+    }
+  ]
 }

@@ -11,6 +11,26 @@
   "tags": ["异步RL", "Actor-Critic", "并行"],
   "prerequisites": ["a2c"],
   "default_input": { "scenario": "default" },
-  "code_python": "# Asynchronous A2C\nfor worker in parallel:\n    copy(global_params)\n    traj = rollout(local_env)\n    grad = compute_a2c_grad(traj)\n    async_push(global_net, grad)",
-  "code_line_map": { "init": 2, "pointer": 4, "done": 6 }
+  "code_python": "# Asynchronous Advantage Actor-Critic\nfor worker in parallel:\n    copy(global_params)\n    traj = rollout(local_env)\n    grad = compute_a2c_grad(traj)\n    async_push(global_net, grad)",
+  "code_line_map": { "init": 2, "pointer": 4, "done": 6 },
+  "content_level": "introductory",
+  "disclaimer": "概念演示：展示多 Worker 异步梯度推送，未展示 Hogwild! 锁机制与 n-step returns 等细节。",
+  "last_reviewed": "2026-07-03",
+  "references": [
+    {
+      "type": "paper",
+      "title": "Asynchronous Methods for Deep Reinforcement Learning",
+      "authors": "Mnih et al.",
+      "year": 2016,
+      "url": "https://arxiv.org/abs/1602.01783",
+      "doi": "10.48550/arXiv.1602.01783",
+      "role": "primary"
+    },
+    {
+      "type": "tutorial",
+      "title": "Spinning Up - Actor-Critic Methods",
+      "url": "https://spinningup.openai.com/en/latest/algorithms/vpg.html",
+      "role": "secondary"
+    }
+  ]
 }

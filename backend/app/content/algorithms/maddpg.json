@@ -12,5 +12,28 @@
   "prerequisites": ["a2c"],
   "default_input": { "scenario": "default" },
   "code_python": "# Multi-Agent DDPG\nfor each agent i:\n    a_i = actor_i(o_i) + noise\nQ = critic(s, a_1, ..., a_n)\nactor_i += alpha * grad(Q, a_i)\ncritic.update(td_error)",
-  "code_line_map": { "init": 1, "pointer": 3, "done": 5 }
+  "code_line_map": { "init": 1, "pointer": 3, "done": 5 },
+  "content_level": "introductory",
+  "disclaimer": "概念演示：展示 CTDE（集中训练、分散执行）核心思想，省略 target network、经验回放等 DDPG 工程组件。",
+  "last_reviewed": "2026-07-03",
+  "references": [
+    {
+      "type": "paper",
+      "title": "Multi-Agent Actor-Critic for Mixed Cooperative-Competitive Environments",
+      "authors": "Lowe et al.",
+      "year": 2017,
+      "url": "https://arxiv.org/abs/1706.02275",
+      "doi": "10.48550/arXiv.1706.02275",
+      "role": "primary"
+    },
+    {
+      "type": "paper",
+      "title": "Continuous Control with Deep Reinforcement Learning (DDPG)",
+      "authors": "Lillicrap et al.",
+      "year": 2019,
+      "url": "https://arxiv.org/abs/1509.02971",
+      "doi": "10.48550/arXiv.1509.02971",
+      "role": "secondary"
+    }
+  ]
 }

@@ -70,7 +70,7 @@ class GRPOGenerator(BaseStepGenerator):
             flow_step(
                 idx,
                 panel="组内比高低",
-                explanation="不算绝对分数，只比「比组内平均高还是低」→ 相对优势 A。",
+                explanation="在组内比较相对优势 A = r − 组内均值（演示简化；完整 GRPO 还会除以标准差）。",
                 nodes=[],
                 edges=[],
                 viz={
@@ -160,7 +160,7 @@ class GSPOGenerator(BaseStepGenerator):
                 idx,
                 action=StepAction.INIT,
                 panel="整段回答为一组",
-                explanation="GSPO 与 GRPO 类似，但按「整条回答」打分，不是逐词(token)。",
+                explanation="GSPO 在 GRPO 基础上，将 importance ratio 从 token 级提升到序列级，使优化单位与序列奖励一致。",
                 nodes=[],
                 edges=[],
                 viz={
@@ -203,7 +203,7 @@ class GSPOGenerator(BaseStepGenerator):
             flow_step(
                 idx,
                 panel="序列级相对优势",
-                explanation="在组内比较整条序列的优劣，避免 token 级噪声。",
+                explanation="在组内比较整条序列的相对优势；序列级 ratio 比 token 级更稳定，尤其适用于 MoE 长文本训练。",
                 nodes=[],
                 edges=[],
                 viz={
@@ -226,7 +226,7 @@ class GSPOGenerator(BaseStepGenerator):
             flow_step(
                 idx,
                 panel="更新生成策略",
-                explanation="提高高质量完整回答的出现概率，适合长文本对齐。",
+                explanation="提高高质量完整序列的生成概率；损失在序列级施加 clip 与 advantage 权重。",
                 nodes=[],
                 edges=[],
                 viz={
@@ -249,7 +249,7 @@ class GSPOGenerator(BaseStepGenerator):
             steps,
             idx,
             panel="完成",
-            explanation="GSPO = GRPO 的序列版，长文本 RL 更稳定。",
+            explanation="GSPO = GRPO + 序列级 importance ratio，奖励粒度与优化粒度对齐，长文本 RL 更稳定。",
             nodes=[],
             edges=[],
             metrics={"level": "sequence"},

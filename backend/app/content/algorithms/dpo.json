@@ -12,5 +12,25 @@
   "prerequisites": [],
   "default_input": { "scenario": "default" },
   "code_python": "# Direct Preference Optimization\nloss = -log_sigmoid(\n    beta * (log_ratio(y_w) - log_ratio(y_l))\n)\n# log_ratio(y) = log pi(y|x) - log pi_ref(y|x)",
-  "code_line_map": { "init": 1, "compare": 2, "done": 4 }
+  "code_line_map": { "init": 1, "compare": 2, "done": 4 },
+  "content_level": "introductory",
+  "disclaimer": "概念演示：展示偏好对 (chosen/rejected) 与参考模型约束，省略 β 调参、IPO 变体等细节。",
+  "last_reviewed": "2026-07-03",
+  "references": [
+    {
+      "type": "paper",
+      "title": "Direct Preference Optimization: Your Language Model is Secretly a Reward Model",
+      "authors": "Rafailov et al.",
+      "year": 2023,
+      "url": "https://arxiv.org/abs/2305.18290",
+      "doi": "10.48550/arXiv.2305.18290",
+      "role": "primary"
+    },
+    {
+      "type": "tutorial",
+      "title": "Hugging Face TRL - DPO Trainer",
+      "url": "https://huggingface.co/docs/trl/main/en/dpo_trainer",
+      "role": "secondary"
+    }
+  ]
 }

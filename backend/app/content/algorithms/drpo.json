@@ -12,5 +12,35 @@
   "prerequisites": [],
   "default_input": { "scenario": "default" },
   "code_python": "# Direct Reward Policy Optimization\ny = sample(pi, x)\nR = reward_fn(x, y)\nloss = -R * log_prob(y, x)\nloss.backward()  # reward-weighted update",
-  "code_line_map": { "init": 2, "highlight": 3, "done": 5 }
+  "code_line_map": { "init": 2, "highlight": 3, "done": 5 },
+  "content_level": "introductory",
+  "disclaimer": "教学抽象：DRPO 非独立命名论文算法，代表「标量奖励 × 策略梯度」的直接强化范式（同 REINFORCE / RLOO 思路），便于与 DPO 对比。",
+  "last_reviewed": "2026-07-03",
+  "references": [
+    {
+      "type": "textbook",
+      "title": "Reinforcement Learning: An Introduction",
+      "authors": "Sutton, Barto",
+      "year": 2018,
+      "url": "http://incompleteideas.net/book/the-book-2nd.html",
+      "locator": "第13章 策略梯度 / REINFORCE",
+      "role": "primary"
+    },
+    {
+      "type": "paper",
+      "title": "Training language models to follow instructions with human feedback (InstructGPT / RLHF pipeline)",
+      "authors": "Ouyang et al.",
+      "year": 2022,
+      "url": "https://arxiv.org/abs/2203.02155",
+      "doi": "10.48550/arXiv.2203.02155",
+      "locator": "Section 3 Reward model + PPO",
+      "role": "secondary"
+    },
+    {
+      "type": "tutorial",
+      "title": "RLHF Book - Policy Gradients",
+      "url": "https://rlhfbook.com/c/06-policy-gradients",
+      "role": "secondary"
+    }
+  ]
 }

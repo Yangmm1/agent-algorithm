@@ -18,5 +18,33 @@
     "compare": 4,
     "set": 5,
     "done": 7
-  }
+  },
+  "content_level": "standard",
+  "last_reviewed": "2026-07-03",
+  "references": [
+    {
+      "type": "textbook",
+      "title": "数据结构（C语言版）",
+      "authors": "严蔚敏, 吴伟民",
+      "year": 2012,
+      "url": "https://book.douban.com/subject/25733191/",
+      "locator": "第7章 排序",
+      "role": "primary"
+    },
+    {
+      "type": "tutorial",
+      "title": "VisuAlgo - Sorting",
+      "url": "https://visualgo.net/en/sorting",
+      "role": "secondary"
+    },
+    {
+      "type": "textbook",
+      "title": "Introduction to Algorithms (CLRS)",
+      "authors": "Cormen, Leiserson, Rivest, Stein",
+      "year": 2022,
+      "url": "https://mitpress.mit.edu/9780262046305/introduction-to-algorithms/",
+      "locator": "第2章 2.1 插入排序",
+      "role": "secondary"
+    }
+  ]
 }

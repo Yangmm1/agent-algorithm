@@ -11,6 +11,27 @@
   "tags": ["LLM对齐", "组相对优化", "RL微调"],
   "prerequisites": [],
   "default_input": { "scenario": "default" },
-  "code_python": "# Group Relative Policy Optimization\noutputs = [sample(x) for _ in range(G)]\nrewards = [R(x, y) for y in outputs]\nA = [r - mean(rewards) for r in rewards]\nloss = -sum(A_i * log_prob(y_i)).mean()",
-  "code_line_map": { "init": 2, "compare": 4, "done": 6 }
+  "code_python": "# Group Relative Policy Optimization\noutputs = [sample(x) for _ in range(G)]\nrewards = [R(x, y) for y in outputs]\nA = [(r - mean(rewards)) / std(rewards) for r in rewards]\nloss = -sum(A_i * log_prob(y_i)).mean()",
+  "code_line_map": { "init": 2, "compare": 4, "done": 6 },
+  "content_level": "introductory",
+  "disclaimer": "概念演示：优势计算简化为组内减均值（演示用）；原论文还包含标准差归一化、KL 惩罚与 PPO 式 clip。",
+  "last_reviewed": "2026-07-03",
+  "references": [
+    {
+      "type": "paper",
+      "title": "DeepSeekMath: Pushing the Limits of Mathematical Reasoning in Open Language Models",
+      "authors": "Shao et al.",
+      "year": 2024,
+      "url": "https://arxiv.org/abs/2402.03300",
+      "doi": "10.48550/arXiv.2402.03300",
+      "locator": "Section 4.1 GRPO",
+      "role": "primary"
+    },
+    {
+      "type": "tutorial",
+      "title": "Hugging Face Course - GRPO in DeepSeekMath",
+      "url": "https://huggingface.co/docs/course/main/en/chapter12/3b",
+      "role": "secondary"
+    }
+  ]
 }

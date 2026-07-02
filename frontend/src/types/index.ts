@@ -23,6 +23,17 @@ export interface StepEvent {
   explanation: string;
 }
 
+export interface AlgorithmReference {
+  type: "paper" | "textbook" | "documentation" | "tutorial";
+  title: string;
+  authors?: string | null;
+  year?: number | null;
+  url: string;
+  doi?: string | null;
+  locator?: string | null;
+  role: "primary" | "secondary";
+}
+
 export interface AlgorithmMeta {
   id: string;
   name: string;
@@ -38,6 +49,10 @@ export interface AlgorithmMeta {
   default_input: Record<string, unknown>;
   code_python: string;
   code_line_map: Record<string, number>;
+  content_level?: "introductory" | "standard";
+  disclaimer?: string | null;
+  last_reviewed?: string | null;
+  references?: AlgorithmReference[];
 }
 
 export interface RunResponse {

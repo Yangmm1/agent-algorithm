@@ -11,6 +11,7 @@ import {
 } from "../components/input/ArrayInputPanel";
 import { ModeToggle, type PageMode } from "../components/mode/ModeToggle";
 import { CheckInPanel } from "../components/progress/CheckInPanel";
+import { ReferencesPanel } from "../components/references/ReferencesPanel";
 import { PlaybackBar } from "../components/playback/PlaybackBar";
 import { AgentFlowVisualizer } from "../components/visualizers/AgentFlowVisualizer";
 import { ArrayVisualizer } from "../components/visualizers/ArrayVisualizer";
@@ -392,6 +393,12 @@ export function LearnPage() {
       </div>
 
       {(steps.length > 0 || loading) && <PlaybackBar />}
+
+      <ReferencesPanel
+        references={algorithm.references ?? []}
+        disclaimer={algorithm.disclaimer}
+        lastReviewed={algorithm.last_reviewed}
+      />
 
       {(reachedEnd || alreadyCheckedIn) && (
         <CheckInPanel

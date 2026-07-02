@@ -19,5 +19,33 @@
     "compare": 4,
     "pointer": 3,
     "done": 10
-  }
+  },
+  "content_level": "standard",
+  "last_reviewed": "2026-07-03",
+  "references": [
+    {
+      "type": "textbook",
+      "title": "数据结构（C语言版）",
+      "authors": "严蔚敏, 吴伟民",
+      "year": 2012,
+      "url": "https://book.douban.com/subject/25733191/",
+      "locator": "第8章 查找",
+      "role": "primary"
+    },
+    {
+      "type": "tutorial",
+      "title": "VisuAlgo - Binary Search",
+      "url": "https://visualgo.net/en/binarysearch",
+      "role": "secondary"
+    },
+    {
+      "type": "textbook",
+      "title": "Introduction to Algorithms (CLRS)",
+      "authors": "Cormen, Leiserson, Rivest, Stein",
+      "year": 2022,
+      "url": "https://mitpress.mit.edu/9780262046305/introduction-to-algorithms/",
+      "locator": "第2章 2.3 二分查找",
+      "role": "secondary"
+    }
+  ]
 }
