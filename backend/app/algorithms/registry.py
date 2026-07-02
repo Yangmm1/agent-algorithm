@@ -33,9 +33,22 @@ def get_generator(algorithm_id: str) -> BaseStepGenerator | None:
     return GENERATORS.get(algorithm_id)
 
 
+USER_CODE_ALGORITHMS = frozenset(
+    {"bubble_sort", "selection_sort", "insertion_sort", "binary_search"}
+)
+
+
 def run_algorithm(
     algorithm_id: str, input_data: dict[str, Any], options: dict[str, Any]
 ) -> tuple[list[StepEvent], dict[str, Any]]:
+    user_code = options.get("user_code")
+    if isinstance(user_code, str) and user_code.strip():
+        if algorithm_id not in USER_CODE_ALGORITHMS:
+            raise ValueError("该算法暂不支持用户代码执行")
+        from app.services.code_runner import run_user_code
+
+        return run_user_code(algorithm_id, input_data, user_code)
+
     generator = get_generator(algorithm_id)
     if generator is None:
         raise KeyError(f"未知算法: {algorithm_id}")

@@ -21,6 +21,7 @@ export async function fetchAlgorithm(id: string): Promise<AlgorithmMeta> {
 export async function runAlgorithm(
   algorithmId: string,
   input: Record<string, unknown>,
+  options: Record<string, unknown> = {},
 ): Promise<RunResponse> {
   const res = await fetch(`${BASE}/api/run`, {
     method: "POST",
@@ -28,6 +29,7 @@ export async function runAlgorithm(
     body: JSON.stringify({
       algorithm_id: algorithmId,
       input,
+      options,
     }),
   });
 

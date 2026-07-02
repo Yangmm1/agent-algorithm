@@ -18,9 +18,11 @@ import { useDebouncedValue } from "../hooks/useDebouncedValue";
 import { usePlaybackStore } from "../stores/playbackStore";
 import type { AlgorithmMeta } from "../types";
 import {
-  buildPracticeCode,
+  buildEditableCode,
   parseCodeInput,
   updateArrayInCode,
+  updateTargetInCode,
+  updateCodeHeader,
 } from "../utils/parseCodeInput";
 
 function isAgentAlgorithm(algorithm: AlgorithmMeta): boolean {
@@ -73,11 +75,12 @@ export function LearnPage() {
         setTargetText(String(defaultTarget));
         setLiveArray(defaultArray);
         setCodeDraft(
-          buildPracticeCode(
+          buildEditableCode(
             meta.code_python,
             defaultArray,
             defaultTarget,
             meta.id === "binary_search",
+            "teach",
           ),
         );
       })
@@ -99,12 +102,15 @@ export function LearnPage() {
   }, [currentStep, steps.length]);
 
   const runWithInput = useCallback(
-    async (input: Record<string, unknown>) => {
+    async (
+      input: Record<string, unknown>,
+      options: Record<string, unknown> = {},
+    ) => {
       if (!algorithm) return;
       setError(null);
       setLoading(true);
       try {
-        const result = await runAlgorithm(algorithm.id, input);
+        const result = await runAlgorithm(algorithm.id, input, options);
         setRunResult(result);
         if (Array.isArray(input.array)) {
           setLiveArray(input.array as number[]);
@@ -116,6 +122,16 @@ export function LearnPage() {
       }
     },
     [algorithm, setRunResult],
+  );
+
+  const buildRunOptions = useCallback(
+    (mode: PageMode, code: string): Record<string, unknown> => {
+      if (mode === "teach" && algorithm && !agentMode) {
+        return { user_code: code };
+      }
+      return {};
+    },
+    [algorithm, agentMode],
   );
 
   const buildInputFromFields = useCallback((): Record<string, unknown> => {
@@ -134,8 +150,18 @@ export function LearnPage() {
 
   const handleRun = async () => {
     try {
+      let syncedCode = codeDraft;
+      if (!agentMode) {
+        const array = parseArrayText(arrayText);
+        syncedCode = updateArrayInCode(codeDraft, array);
+        if (needsTarget) {
+          syncedCode = updateTargetInCode(syncedCode, Number(targetText));
+        }
+        setCodeDraft(syncedCode);
+      }
+
       const input = buildInputFromFields();
-      await runWithInput(input);
+      await runWithInput(input, buildRunOptions(pageMode, syncedCode));
     } catch (err) {
       setError(err instanceof Error ? err.message : "运行失败");
     }
@@ -159,7 +185,8 @@ export function LearnPage() {
   );
 
   useEffect(() => {
-    if (pageMode !== "practice" || !algorithm || agentMode) return;
+    if (!algorithm || agentMode) return;
+    if (pageMode !== "practice" && pageMode !== "teach") return;
     if (skipCodeRunRef.current) {
       skipCodeRunRef.current = false;
       return;
@@ -178,14 +205,23 @@ export function LearnPage() {
       if (needsTarget && parsed.target !== undefined) {
         input.target = parsed.target;
       }
-      void runWithInput(input);
+      void runWithInput(input, buildRunOptions(pageMode, debouncedCode));
     } catch (err) {
       setParseError(err instanceof Error ? err.message : "代码解析失败");
     }
-  }, [debouncedCode, pageMode, algorithm, agentMode, needsTarget, runWithInput]);
+  }, [
+    debouncedCode,
+    pageMode,
+    algorithm,
+    agentMode,
+    needsTarget,
+    runWithInput,
+    buildRunOptions,
+  ]);
 
   useEffect(() => {
-    if (pageMode !== "practice" || !algorithm || agentMode) return;
+    if (!algorithm || agentMode) return;
+    if (pageMode !== "practice" && pageMode !== "teach") return;
     try {
       const parsed = parseCodeInput(codeDraft, !!needsTarget);
       setParseError(null);
@@ -198,10 +234,23 @@ export function LearnPage() {
       if (needsTarget && parsed.target !== undefined) {
         input.target = parsed.target;
       }
-      void runWithInput(input);
+      void runWithInput(input, buildRunOptions(pageMode, codeDraft));
     } catch {
       // 等 debounced 解析或用户修正代码
     }
+  }, [pageMode]);
+
+  useEffect(() => {
+    if (!algorithm || agentMode) return;
+    setCodeDraft((prev) =>
+      updateCodeHeader(
+        prev,
+        liveArray ?? parseArrayText(arrayText),
+        Number(targetText),
+        needsTarget,
+        pageMode,
+      ),
+    );
   }, [pageMode]);
 
   if (!algorithm) {
@@ -243,6 +292,13 @@ export function LearnPage() {
           {agentMode
             ? "可编辑下方参考代码并运行演示；流程图逐步播放仍可用于理解。"
             : "拖拽柱状图交换元素，或修改代码顶部的 arr = [...] ，系统会自动重新运行并更新可视化。"}
+        </div>
+      )}
+
+      {!isPractice && !agentMode && (
+        <div className="rounded-lg border border-indigo-200 bg-indigo-50 px-4 py-3 text-sm text-indigo-900">
+          <strong>教学模式：</strong>
+          修改下方 Python 算法代码后，系统会<strong>真正执行你的实现</strong>并生成逐步可视化；代码行高亮来自实际运行轨迹。
         </div>
       )}
 
@@ -298,23 +354,24 @@ export function LearnPage() {
 
         <div className="space-y-4">
           <ExplanationCard step={currentStepData} summary={summary} />
-          {isPractice ? (
+          {agentMode ? (
+            <CodePanel algorithm={algorithm} step={currentStepData} />
+          ) : (
             <EditableCodePanel
               algorithm={algorithm}
               step={currentStepData}
               code={codeDraft}
               onChange={setCodeDraft}
               parseError={parseError}
+              mode={isPractice ? "practice" : "teach"}
             />
-          ) : (
-            <CodePanel algorithm={algorithm} step={currentStepData} />
           )}
         </div>
       </div>
 
       {(steps.length > 0 || loading) && <PlaybackBar />}
 
-      {isPractice && error && (
+      {!agentMode && error && (
         <p className="text-sm text-rose-600">{error}</p>
       )}
     </div>

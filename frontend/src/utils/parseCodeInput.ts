@@ -3,16 +3,60 @@ export interface ParsedCodeInput {
   target?: number;
 }
 
+export type CodePanelMode = "teach" | "practice";
+
+export function buildEditableCode(
+  codePython: string,
+  array: number[],
+  target?: number,
+  needsTarget = false,
+  mode: CodePanelMode = "practice",
+): string {
+  const hint =
+    mode === "teach"
+      ? "# 教学：修改下方算法代码，运行后将逐步执行你的实现"
+      : "# 练习：修改 arr 后自动重新运行";
+  const header = needsTarget
+    ? `${hint}\narr = [${array.join(", ")}]\ntarget = ${target ?? 5}\n\n`
+    : `${hint}\narr = [${array.join(", ")}]\n\n`;
+  return header + codePython;
+}
+
+export function stripCodeHeader(code: string): string {
+  const lines = code.split("\n");
+  let bodyStart = 0;
+  for (let i = 0; i < lines.length; i++) {
+    const stripped = lines[i].trim();
+    if (!stripped || stripped.startsWith("#") || /^(arr|array|target)\s*=/i.test(stripped)) {
+      bodyStart = i + 1;
+      continue;
+    }
+    break;
+  }
+  while (bodyStart < lines.length && lines[bodyStart].trim() === "") {
+    bodyStart += 1;
+  }
+  return lines.slice(bodyStart).join("\n");
+}
+
+export function updateCodeHeader(
+  code: string,
+  array: number[],
+  target?: number,
+  needsTarget = false,
+  mode: CodePanelMode = "practice",
+): string {
+  const body = stripCodeHeader(code);
+  return buildEditableCode(body, array, target, needsTarget, mode);
+}
+/** @deprecated 使用 buildEditableCode */
 export function buildPracticeCode(
   codePython: string,
   array: number[],
   target?: number,
   needsTarget = false,
 ): string {
-  const header = needsTarget
-    ? `# 练习：修改 arr / target 后自动重新运行\narr = [${array.join(", ")}]\ntarget = ${target ?? 5}\n\n`
-    : `# 练习：修改 arr 后自动重新运行\narr = [${array.join(", ")}]\n\n`;
-  return header + codePython;
+  return buildEditableCode(codePython, array, target, needsTarget, "practice");
 }
 
 export function updateArrayInCode(code: string, array: number[]): string {

@@ -7,10 +7,18 @@ interface Props {
   code: string;
   onChange: (code: string) => void;
   parseError?: string | null;
+  mode?: "teach" | "practice";
 }
 
-function highlightLine(step: StepEvent | null, lineMap: Record<string, number>): number | undefined {
+function highlightLine(
+  step: StepEvent | null,
+  lineMap: Record<string, number>,
+): number | undefined {
   if (!step) return undefined;
+  const fromTrace = step.meta?.code_line;
+  if (typeof fromTrace === "number") {
+    return fromTrace;
+  }
   return lineMap[step.action] ?? lineMap.compare ?? lineMap.pointer;
 }
 
@@ -20,43 +28,64 @@ export function EditableCodePanel({
   code,
   onChange,
   parseError = null,
+  mode = "practice",
 }: Props) {
   const [activeLine, setActiveLine] = useState<number | undefined>();
+  const isTeach = mode === "teach";
+  const usesUserExecution = isTeach;
 
   useEffect(() => {
     setActiveLine(highlightLine(step, algorithm.code_line_map));
   }, [step, algorithm.code_line_map]);
 
   return (
-    <div className="rounded-xl border-2 border-emerald-200 bg-white p-4 shadow-sm">
+    <div
+      className={`rounded-xl border-2 bg-white p-4 shadow-sm ${
+        isTeach ? "border-indigo-200" : "border-emerald-200"
+      }`}
+    >
       <div className="mb-2 flex items-center justify-between">
         <h3 className="text-sm font-semibold text-slate-700">Python 代码（可编辑）</h3>
-        <span className="text-xs text-emerald-600">修改后约 0.6s 自动运行</span>
+        <span className={`text-xs ${isTeach ? "text-indigo-600" : "text-emerald-600"}`}>
+          {isTeach ? "修改算法后点运行或约 0.6s 自动执行" : "修改后约 0.6s 自动运行"}
+        </span>
       </div>
 
       <textarea
         value={code}
         onChange={(e) => onChange(e.target.value)}
         spellCheck={false}
-        className="h-64 w-full resize-y rounded-lg border border-slate-300 bg-slate-900 p-3 font-mono text-sm leading-relaxed text-emerald-100 focus:border-emerald-400 focus:outline-none focus:ring-2 focus:ring-emerald-200"
+        className={`h-64 w-full resize-y rounded-lg border border-slate-300 bg-slate-900 p-3 font-mono text-sm leading-relaxed focus:outline-none focus:ring-2 ${
+          isTeach
+            ? "text-indigo-100 focus:border-indigo-400 focus:ring-indigo-200"
+            : "text-emerald-100 focus:border-emerald-400 focus:ring-emerald-200"
+        }`}
         style={{
           tabSize: 4,
         }}
       />
 
-      {parseError && (
-        <p className="mt-2 text-sm text-rose-600">{parseError}</p>
-      )}
+      {parseError && <p className="mt-2 text-sm text-rose-600">{parseError}</p>}
 
       {activeLine && !parseError && (
         <p className="mt-2 text-xs text-amber-700">
-          当前步骤对应参考代码约第 {activeLine} 行（内置引擎执行，非直接运行下方代码）
+          当前步骤对应代码第 {activeLine} 行
+          {usesUserExecution ? "（来自你的代码实际执行）" : "（内置引擎映射）"}
         </p>
       )}
 
       <p className="mt-2 text-xs text-slate-500">
-        练习模式通过修改顶部的 <code className="rounded bg-slate-100 px-1">arr = [...]</code>{" "}
-        触发重新可视化；算法逻辑由后端内置步骤引擎保证安全。
+        {isTeach ? (
+          <>
+            教学模式会<strong>直接执行</strong>下方算法函数并生成步骤；可修改{" "}
+            <code className="rounded bg-slate-100 px-1">arr = [...]</code> 或算法逻辑。
+          </>
+        ) : (
+          <>
+            练习模式通过修改顶部的 <code className="rounded bg-slate-100 px-1">arr = [...]</code>{" "}
+            触发重新可视化；算法逻辑由后端内置步骤引擎保证安全。
+          </>
+        )}
       </p>
     </div>
   );
