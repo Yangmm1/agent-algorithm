@@ -1,6 +1,7 @@
 {
   "id": "a2c",
   "name": "A2C",
+  "name_en": "Advantage Actor-Critic",
   "category": "agent",
   "chapter": "第9章 智能体算法",
   "difficulty": 2,

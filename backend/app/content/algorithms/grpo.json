@@ -1,6 +1,7 @@
 {
   "id": "grpo",
   "name": "GRPO",
+  "name_en": "Group Relative Policy Optimization",
   "category": "agent",
   "chapter": "第9章 智能体算法",
   "difficulty": 3,
@@ -14,7 +15,7 @@
   "code_python": "# Group Relative Policy Optimization\noutputs = [sample(x) for _ in range(G)]\nrewards = [R(x, y) for y in outputs]\nA = [(r - mean(rewards)) / std(rewards) for r in rewards]\nloss = -sum(A_i * log_prob(y_i)).mean()",
   "code_line_map": { "init": 2, "compare": 4, "done": 6 },
   "content_level": "introductory",
-  "disclaimer": "概念演示：优势计算简化为组内减均值（演示用）；原论文还包含标准差归一化、KL 惩罚与 PPO 式 clip。",
+  "disclaimer": "概念演示：展示组内标准差归一化优势 A=(r−μ)/σ；省略 KL 惩罚与 PPO 式 clip 等工程细节。",
   "last_reviewed": "2026-07-03",
   "references": [
     {

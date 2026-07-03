@@ -1,6 +1,7 @@
 {
   "id": "gspo",
   "name": "GSPO",
+  "name_en": "Group Sequence Policy Optimization",
   "category": "agent",
   "chapter": "第9章 智能体算法",
   "difficulty": 3,

@@ -15,6 +15,8 @@ export function GroupCompareScene({ viz }: Props) {
   const prompt = String(viz.prompt ?? "");
   const mode = String(viz.mode ?? "");
   const meanReward = viz.mean_reward as number | null | undefined;
+  const stdReward = viz.std_reward as number | null | undefined;
+  const advantageFormula = viz.advantage_formula as string | undefined;
   const level = viz.level as string | undefined;
   const maxReward = Math.max(...items.map((i) => i.reward), 0.01);
 
@@ -30,9 +32,19 @@ export function GroupCompareScene({ viz }: Props) {
 
       {meanReward != null && (
         <p className="text-center text-xs text-slate-600">
-          组内平均分 = <strong>{meanReward}</strong>
-          {mode === "advantage" && "（高于它 → 加强，低于它 → 减弱）"}
+          组内平均分 μ = <strong>{meanReward}</strong>
+          {stdReward != null && (
+            <>
+              {" "}
+              · 标准差 σ = <strong>{stdReward}</strong>
+            </>
+          )}
+          {mode === "advantage" && "（高于 μ → 加强，低于 μ → 减弱）"}
         </p>
+      )}
+
+      {mode === "advantage" && advantageFormula && (
+        <p className="text-center font-mono text-xs text-indigo-700">{advantageFormula}</p>
       )}
 
       <div className="space-y-3">

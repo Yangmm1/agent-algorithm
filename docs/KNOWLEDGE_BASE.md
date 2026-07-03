@@ -108,8 +108,8 @@
 | 项目 | 结论 |
 |------|------|
 | 组内采样 + 相对优势 | ✅ 与 DeepSeekMath §4.1 一致 |
-| 优势计算 | ⚠️ 演示仅用 `r − mean`；**论文含除以 std** |
-| 处理 | ✅ disclaimer 已说明；`code_python` 已补 std 公式 |
+| 优势计算 | ✅ 演示已展示 `(r − mean) / std`，与论文 §4.1 一致 |
+| 处理 | ✅ 省略 KL 惩罚与 PPO clip（disclaimer 已说明） |
 | 无 Critic | ✅ 正确 |
 
 ### GSPO (`gspo`)

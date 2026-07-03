@@ -1,6 +1,7 @@
 {
   "id": "a2a",
   "name": "A2A 智能体通信",
+  "name_en": "Agent-to-Agent Protocol",
   "category": "agent",
   "chapter": "第9章 智能体算法",
   "difficulty": 2,

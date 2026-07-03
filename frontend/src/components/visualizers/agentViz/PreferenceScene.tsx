@@ -15,6 +15,7 @@ export function PreferenceScene({ viz }: Props) {
   const rejected = viz.rejected as AnswerSide;
   const phase = String(viz.phase ?? "");
   const lossValue = viz.loss_value as number | undefined;
+  const formula = viz.formula as string | undefined;
 
   return (
     <div className="space-y-4">
@@ -49,6 +50,9 @@ export function PreferenceScene({ viz }: Props) {
         <div className="rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-center">
           <p className="text-xs text-amber-700">DPO 损失</p>
           <p className="text-xl font-bold text-amber-900">L = {lossValue}</p>
+          {formula && (
+            <p className="mt-2 font-mono text-[11px] leading-relaxed text-amber-900">{formula}</p>
+          )}
           <p className="mt-1 text-xs text-amber-800">目标：拉大 ✓ 与 ✗ 的概率差距</p>
         </div>
       )}

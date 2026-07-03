@@ -17,6 +17,7 @@ class AlgorithmReference(BaseModel):
 class AlgorithmMeta(BaseModel):
     id: str
     name: str
+    name_en: str | None = None
     category: str
     chapter: str
     difficulty: int = 1

@@ -1,6 +1,7 @@
 {
   "id": "maddpg",
   "name": "MADDPG",
+  "name_en": "Multi-Agent Deep Deterministic Policy Gradient",
   "category": "agent",
   "chapter": "第9章 智能体算法",
   "difficulty": 3,

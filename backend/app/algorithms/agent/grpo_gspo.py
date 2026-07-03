@@ -10,6 +10,9 @@ GRPO_ITEMS = [
     {"label": "回答 3", "text": "可能是 5", "reward": 0.5},
     {"label": "回答 4", "text": "不知道", "reward": 0.1},
 ]
+GRPO_MEAN = 0.4
+GRPO_STD = 0.27
+GRPO_ADVANTAGES = [-0.7, +1.5, +0.4, -1.1]
 
 
 class GRPOGenerator(BaseStepGenerator):
@@ -60,7 +63,7 @@ class GRPOGenerator(BaseStepGenerator):
                         {**item, "advantage": None, "best": item["reward"] == 0.8}
                         for item in GRPO_ITEMS
                     ],
-                    "mean_reward": 0.4,
+                    "mean_reward": GRPO_MEAN,
                 },
             )
         )
@@ -70,7 +73,7 @@ class GRPOGenerator(BaseStepGenerator):
             flow_step(
                 idx,
                 panel="组内比高低",
-                explanation="在组内比较相对优势 A = r − 组内均值（演示简化；完整 GRPO 还会除以标准差）。",
+                explanation="相对优势 A = (r − 组内均值) / 标准差；高于平均 → 加强，低于平均 → 减弱。",
                 nodes=[],
                 edges=[],
                 viz={
@@ -79,12 +82,18 @@ class GRPOGenerator(BaseStepGenerator):
                     "prompt": "问题：2 + 2 = ?",
                     "mode": "advantage",
                     "items": [
-                        {"label": "回答 1", "text": "答案是 4", "reward": 0.2, "advantage": -0.2, "best": False},
-                        {"label": "回答 2", "text": "2+2=4，所以是 4", "reward": 0.8, "advantage": +0.4, "best": True},
-                        {"label": "回答 3", "text": "可能是 5", "reward": 0.5, "advantage": +0.1, "best": False},
-                        {"label": "回答 4", "text": "不知道", "reward": 0.1, "advantage": -0.3, "best": False},
+                        {
+                            "label": item["label"],
+                            "text": item["text"],
+                            "reward": item["reward"],
+                            "advantage": adv,
+                            "best": item["reward"] == 0.8,
+                        }
+                        for item, adv in zip(GRPO_ITEMS, GRPO_ADVANTAGES)
                     ],
-                    "mean_reward": 0.4,
+                    "mean_reward": GRPO_MEAN,
+                    "std_reward": GRPO_STD,
+                    "advantage_formula": "A = (R − μ) / σ",
                 },
             )
         )
@@ -104,9 +113,9 @@ class GRPOGenerator(BaseStepGenerator):
                     "mode": "update",
                     "items": [
                         {**item, "advantage": adv, "best": item["reward"] == 0.8}
-                        for item, adv in zip(GRPO_ITEMS, [-0.2, +0.4, +0.1, -0.3])
+                        for item, adv in zip(GRPO_ITEMS, GRPO_ADVANTAGES)
                     ],
-                    "mean_reward": 0.4,
+                    "mean_reward": GRPO_MEAN,
                 },
             )
         )
@@ -127,9 +136,9 @@ class GRPOGenerator(BaseStepGenerator):
                 "mode": "done",
                 "items": [
                     {**item, "advantage": adv, "best": item["reward"] == 0.8}
-                    for item, adv in zip(GRPO_ITEMS, [-0.2, +0.4, +0.1, -0.3])
+                    for item, adv in zip(GRPO_ITEMS, GRPO_ADVANTAGES)
                 ],
-                "mean_reward": 0.4,
+                "mean_reward": GRPO_MEAN,
             },
             summary={"paradigm": "LLM RL", "key_idea": "group-relative advantages"},
         )
@@ -141,6 +150,9 @@ GSPO_ITEMS = [
     {"label": "序列 3", "text": "中等长度解释...", "reward": 0.6},
     {"label": "序列 4", "text": "错误长篇回答...", "reward": 0.2},
 ]
+GSPO_MEAN = 0.5
+GSPO_STD = 0.27
+GSPO_ADVANTAGES = [-0.7, +1.5, +0.4, -1.1]
 
 
 class GSPOGenerator(BaseStepGenerator):
@@ -193,7 +205,7 @@ class GSPOGenerator(BaseStepGenerator):
                         {**item, "advantage": None, "best": item["reward"] == 0.9}
                         for item in GSPO_ITEMS
                     ],
-                    "mean_reward": 0.5,
+                    "mean_reward": GSPO_MEAN,
                 },
             )
         )
@@ -203,7 +215,7 @@ class GSPOGenerator(BaseStepGenerator):
             flow_step(
                 idx,
                 panel="序列级相对优势",
-                explanation="在组内比较整条序列的相对优势；序列级 ratio 比 token 级更稳定，尤其适用于 MoE 长文本训练。",
+                explanation="序列级相对优势 A = (R − μ) / σ；序列级 ratio 比 token 级更稳定，尤其适用于 MoE 长文本训练。",
                 nodes=[],
                 edges=[],
                 viz={
@@ -214,9 +226,11 @@ class GSPOGenerator(BaseStepGenerator):
                     "level": "sequence",
                     "items": [
                         {**item, "advantage": adv, "best": item["reward"] == 0.9}
-                        for item, adv in zip(GSPO_ITEMS, [-0.2, +0.4, +0.1, -0.3])
+                        for item, adv in zip(GSPO_ITEMS, GSPO_ADVANTAGES)
                     ],
-                    "mean_reward": 0.5,
+                    "mean_reward": GSPO_MEAN,
+                    "std_reward": GSPO_STD,
+                    "advantage_formula": "A = (R − μ) / σ（序列级）",
                 },
             )
         )
@@ -237,9 +251,9 @@ class GSPOGenerator(BaseStepGenerator):
                     "level": "sequence",
                     "items": [
                         {**item, "advantage": adv, "best": item["reward"] == 0.9}
-                        for item, adv in zip(GSPO_ITEMS, [-0.2, +0.4, +0.1, -0.3])
+                        for item, adv in zip(GSPO_ITEMS, GSPO_ADVANTAGES)
                     ],
-                    "mean_reward": 0.5,
+                    "mean_reward": GSPO_MEAN,
                 },
             )
         )
@@ -261,9 +275,9 @@ class GSPOGenerator(BaseStepGenerator):
                 "level": "sequence",
                 "items": [
                     {**item, "advantage": adv, "best": item["reward"] == 0.9}
-                    for item, adv in zip(GSPO_ITEMS, [-0.2, +0.4, +0.1, -0.3])
+                    for item, adv in zip(GSPO_ITEMS, GSPO_ADVANTAGES)
                 ],
-                "mean_reward": 0.5,
+                "mean_reward": GSPO_MEAN,
             },
             summary={"paradigm": "LLM RL", "key_idea": "sequence-level group optimization"},
         )

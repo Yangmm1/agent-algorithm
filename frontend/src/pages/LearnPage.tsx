@@ -336,6 +336,9 @@ export function LearnPage() {
             ← 返回列表
           </Link>
           <h1 className="mt-1 text-2xl font-bold">{algorithm.name}</h1>
+          {algorithm.name_en && (
+            <p className="text-xs text-slate-500">{algorithm.name_en}</p>
+          )}
           <p className="text-sm text-slate-600">
             {algorithm.chapter} · {algorithm.time_complexity} · {algorithm.space_complexity}
           </p>

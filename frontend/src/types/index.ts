@@ -37,6 +37,7 @@ export interface AlgorithmReference {
 export interface AlgorithmMeta {
   id: string;
   name: string;
+  name_en?: string | null;
   category: string;
   chapter: string;
   difficulty: number;

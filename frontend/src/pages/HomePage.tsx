@@ -88,7 +88,12 @@ export function HomePage() {
                   }`}
                 >
                   <div className="flex items-start justify-between gap-3">
-                    <h3 className="text-lg font-semibold">{algo.name}</h3>
+                    <div>
+                      <h3 className="text-lg font-semibold">{algo.name}</h3>
+                      {algo.name_en && (
+                        <p className="mt-0.5 text-xs text-slate-500">{algo.name_en}</p>
+                      )}
+                    </div>
                     <div className="flex shrink-0 items-center gap-2">
                       {done && (
                         <span className="rounded-full bg-emerald-100 px-2 py-1 text-xs font-medium text-emerald-800">

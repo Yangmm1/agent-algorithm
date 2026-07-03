@@ -1,6 +1,7 @@
 {
   "id": "dpo",
   "name": "DPO",
+  "name_en": "Direct Preference Optimization",
   "category": "agent",
   "chapter": "第9章 智能体算法",
   "difficulty": 3,

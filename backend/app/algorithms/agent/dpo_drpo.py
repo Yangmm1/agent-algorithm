@@ -80,6 +80,7 @@ class DPOGenerator(BaseStepGenerator):
                     "chosen": {"title": "✓ 好回答", "text": "...", "score": 0.72, "trend": "up"},
                     "rejected": {"title": "✗ 差回答", "text": "...", "score": 0.15, "trend": "down"},
                     "loss_value": 0.34,
+                    "formula": "L = −log σ(β · (log π(y_w|x)/π_ref(y_w|x) − log π(y_l|x)/π_ref(y_l|x)))",
                 },
             )
         )

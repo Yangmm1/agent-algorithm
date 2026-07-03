@@ -51,6 +51,7 @@ def test_agent_algorithms_have_disclaimer():
         if algo.id in agent_ids:
             assert algo.disclaimer, f"{algo.id} agent algo needs disclaimer"
             assert algo.content_level == "introductory"
+            assert algo.name_en, f"{algo.id} agent algo needs name_en"
 
 
 def test_classic_algorithms_reviewed():
