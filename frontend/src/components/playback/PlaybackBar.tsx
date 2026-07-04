@@ -2,7 +2,7 @@ import { usePlaybackStore } from "../../stores/playbackStore";
 
 const SPEEDS = [0.5, 1, 1.5, 2];
 
-export function PlaybackBar() {
+export function PlaybackBar({ className = "" }: { className?: string }) {
   const {
     steps,
     currentStep,
@@ -18,7 +18,7 @@ export function PlaybackBar() {
   if (steps.length === 0) return null;
 
   return (
-    <div className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm">
+    <div className={`rounded-xl border border-slate-200 bg-white p-4 shadow-sm ${className}`}>
       <div className="flex flex-wrap items-center gap-3">
         <button
           type="button"

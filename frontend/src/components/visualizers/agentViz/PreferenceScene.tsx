@@ -3,6 +3,7 @@ interface AnswerSide {
   text: string;
   score?: number | null;
   trend?: string;
+  logp_label?: string;
 }
 
 interface Props {
@@ -16,11 +17,19 @@ export function PreferenceScene({ viz }: Props) {
   const phase = String(viz.phase ?? "");
   const lossValue = viz.loss_value as number | undefined;
   const formula = viz.formula as string | undefined;
+  const logProbs = viz.log_probs as
+    | {
+        pi_chosen: number;
+        pi_rejected: number;
+        ref_chosen: number;
+        ref_rejected: number;
+      }
+    | undefined;
 
   return (
     <div className="space-y-4">
       <div className="rounded-xl border border-slate-200 bg-slate-50 px-4 py-2 text-sm">
-        <span className="text-xs text-slate-500">用户问题：</span>
+        <span className="text-xs text-slate-500">Prompt (x)：</span>
         <p className="font-medium text-slate-800">{prompt}</p>
       </div>
 
@@ -39,11 +48,30 @@ export function PreferenceScene({ viz }: Props) {
         />
       </div>
 
-      {phase === "compare" && viz.models != null && (
-        <p className="text-center text-xs text-slate-600">
-          对比 {(viz.models as { current: string; reference: string }).current} 与{" "}
-          {(viz.models as { current: string; reference: string }).reference} 的偏好差距
-        </p>
+      {logProbs && (
+        <div className="overflow-x-auto rounded-xl border border-slate-200 bg-white">
+          <table className="w-full min-w-[360px] text-left text-xs">
+            <thead className="bg-slate-100 text-slate-600">
+              <tr>
+                <th className="px-3 py-2">log 概率</th>
+                <th className="px-3 py-2">chosen (y_w)</th>
+                <th className="px-3 py-2">rejected (y_l)</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr className="border-t">
+                <td className="px-3 py-2 font-medium">log π_θ</td>
+                <td className="px-3 py-2 font-mono text-emerald-700">{logProbs.pi_chosen}</td>
+                <td className="px-3 py-2 font-mono text-rose-700">{logProbs.pi_rejected}</td>
+              </tr>
+              <tr className="border-t">
+                <td className="px-3 py-2 font-medium">log π_ref</td>
+                <td className="px-3 py-2 font-mono text-slate-600">{logProbs.ref_chosen}</td>
+                <td className="px-3 py-2 font-mono text-slate-600">{logProbs.ref_rejected}</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
       )}
 
       {lossValue != null && (
@@ -53,14 +81,13 @@ export function PreferenceScene({ viz }: Props) {
           {formula && (
             <p className="mt-2 font-mono text-[11px] leading-relaxed text-amber-900">{formula}</p>
           )}
-          <p className="mt-1 text-xs text-amber-800">目标：拉大 ✓ 与 ✗ 的概率差距</p>
         </div>
       )}
 
       {(phase === "update" || phase === "done") && (
         <div className="flex justify-center gap-8 text-center text-sm">
-          <span className="text-emerald-600">✓ 好回答 ↑ 概率上升</span>
-          <span className="text-rose-600">✗ 差回答 ↓ 概率下降</span>
+          <span className="text-emerald-600">✓ y_w ↑ log π</span>
+          <span className="text-rose-600">✗ y_l ↓ log π</span>
         </div>
       )}
     </div>
@@ -93,9 +120,11 @@ function AnswerCard({
       <p className="mt-2 text-xs leading-relaxed text-slate-700">{side?.text}</p>
       {side?.score != null && (
         <div className="mt-3 flex items-center justify-between">
-          <span className="text-lg font-bold text-slate-800">{side.score.toFixed(2)}</span>
-          {trend === "up" && <span className="text-emerald-600">↑ 提升</span>}
-          {trend === "down" && <span className="text-rose-600">↓ 降低</span>}
+          <span className="font-mono text-sm font-bold text-slate-800">
+            {side.logp_label ?? "score"}: {side.score}
+          </span>
+          {trend === "up" && <span className="text-emerald-600">↑</span>}
+          {trend === "down" && <span className="text-rose-600">↓</span>}
         </div>
       )}
     </div>

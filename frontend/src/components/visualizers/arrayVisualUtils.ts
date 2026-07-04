@@ -3,6 +3,37 @@ import type { StepEvent } from "../../types";
 export type IndexRole = "default" | "in-range" | "left" | "mid" | "right" | "active" | "excluded";
 
 export const CHART_HEIGHT = 220;
+/** 仅保证可见，不破坏数值比例（旧版 28px 会让 1/2/5/8 看起来一样高） */
+export const MIN_BAR_HEIGHT = 1;
+
+export function computeBarHeight(
+  value: number,
+  values: number[],
+  chartHeight = CHART_HEIGHT,
+): number {
+  if (values.length === 0) return MIN_BAR_HEIGHT;
+
+  const magnitudes = values.map((v) => Math.abs(v));
+  const max = Math.max(...magnitudes, 1);
+  const min = Math.min(...magnitudes);
+  const mag = Math.abs(value);
+
+  if (max === min) {
+    return mag === 0 ? MIN_BAR_HEIGHT : chartHeight * 0.6;
+  }
+
+  if (mag === 0) return MIN_BAR_HEIGHT;
+
+  const linear = (mag / max) * chartHeight;
+  return Math.max(linear, MIN_BAR_HEIGHT);
+}
+
+export function computeBarHeights(
+  values: number[],
+  chartHeight = CHART_HEIGHT,
+): number[] {
+  return values.map((v) => computeBarHeight(v, values, chartHeight));
+}
 
 export function getIndexRole(index: number, step: StepEvent): IndexRole {
   const { pointers, indices, action } = step;

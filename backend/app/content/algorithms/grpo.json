@@ -12,10 +12,10 @@
   "tags": ["LLM对齐", "组相对优化", "RL微调"],
   "prerequisites": [],
   "default_input": { "scenario": "default" },
-  "code_python": "# Group Relative Policy Optimization\noutputs = [sample(x) for _ in range(G)]\nrewards = [R(x, y) for y in outputs]\nA = [(r - mean(rewards)) / std(rewards) for r in rewards]\nloss = -sum(A_i * log_prob(y_i)).mean()",
-  "code_line_map": { "init": 2, "compare": 4, "done": 6 },
+  "code_python": "import torch\n\ndef grpo_loss(policy, old_policy, prompts, group_size=4):\n    all_adv, all_logp, all_old_logp = [], [], []\n    for prompt in prompts:\n        responses = [policy.generate(prompt) for _ in range(group_size)]\n        rewards = torch.tensor([get_reward(r) for r in responses])\n        mean_r = rewards.mean()\n        std_r = rewards.std() + 1e-8\n        advantages = (rewards - mean_r) / std_r\n        all_adv.extend(advantages)\n        for resp in responses:\n            all_logp.append(get_seq_logp(policy, resp))\n            all_old_logp.append(get_seq_logp(old_policy, resp))\n    log_probs = torch.stack(all_logp)\n    old_log_probs = torch.stack(all_old_logp)\n    advantages = torch.stack(all_adv)\n    ratio = torch.exp(log_probs - old_log_probs)\n    surr1 = ratio * advantages\n    surr2 = torch.clamp(ratio, 0.8, 1.2) * advantages\n    return -torch.min(surr1, surr2).mean()",
+  "code_line_map": { "init": 4, "highlight": 7, "compare": 10, "pointer": 18, "done": 21 },
   "content_level": "introductory",
-  "disclaimer": "概念演示：展示组内标准差归一化优势 A=(r−μ)/σ；省略 KL 惩罚与 PPO 式 clip 等工程细节。",
+  "disclaimer": "概念演示：展示组内标准差归一化优势 A=(r−μ)/σ 与 PPO 式 clip；省略 KL 惩罚等工程细节。",
   "last_reviewed": "2026-07-03",
   "references": [
     {

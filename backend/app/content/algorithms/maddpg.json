@@ -12,10 +12,10 @@
   "tags": ["多智能体RL", "Actor-Critic", "DDPG"],
   "prerequisites": ["a2c"],
   "default_input": { "scenario": "default" },
-  "code_python": "# Multi-Agent DDPG\nfor each agent i:\n    a_i = actor_i(o_i) + noise\nQ = critic(s, a_1, ..., a_n)\nactor_i += alpha * grad(Q, a_i)\ncritic.update(td_error)",
-  "code_line_map": { "init": 1, "pointer": 3, "done": 5 },
+  "code_python": "import torch\n\nclass MADDPGAgent:\n    def __init__(self, obs_dim, act_dim, all_obs_dim, all_act_dim):\n        self.actor = ActorNet(obs_dim, act_dim)\n        self.critic = CriticNet(all_obs_dim, all_act_dim)\n        self.target_critic = CriticNet(all_obs_dim, all_act_dim)\n\n    def update(self, obs, all_obs, all_actions, all_next_actions, reward, gamma=0.99):\n        with torch.no_grad():\n            next_q = self.target_critic(all_next_obs, all_next_actions)\n            target_q = reward + gamma * next_q\n        current_q = self.critic(all_obs, all_actions)\n        critic_loss = ((current_q - target_q) ** 2).mean()\n        actor_action = self.actor(obs)\n        merged_actions = self._replace_action(all_actions, actor_action)\n        actor_q = self.critic(all_obs, merged_actions)\n        actor_loss = -actor_q.mean()\n        return critic_loss, actor_loss",
+  "code_line_map": { "init": 4, "highlight": 6, "compare": 12, "pointer": 16, "done": 18 },
   "content_level": "introductory",
-  "disclaimer": "概念演示：展示 CTDE（集中训练、分散执行）核心思想，省略 target network、经验回放等 DDPG 工程组件。",
+  "disclaimer": "概念演示：展示 CTDE（集中训练、分散执行）核心思想，省略 target network 软更新、经验回放等 DDPG 工程组件。",
   "last_reviewed": "2026-07-03",
   "references": [
     {

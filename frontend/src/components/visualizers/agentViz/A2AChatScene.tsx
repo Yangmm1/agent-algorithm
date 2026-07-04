@@ -20,12 +20,24 @@ export function A2AChatScene({ viz }: Props) {
   const agents = (viz.agents as Agent[]) ?? [];
   const message = viz.message as Message | null;
   const env = viz.environment as { label: string; reward: string } | undefined;
+  const agentCard = viz.agent_card as { name: string; skills: { id: string; name: string }[] } | undefined;
+  const payload = viz.payload as Record<string, unknown> | undefined;
 
   const agentA = agents.find((a) => a.id === "A");
   const agentB = agents.find((a) => a.id === "B");
 
   return (
     <div className="space-y-4">
+      {agentCard && (
+        <div className="rounded-xl border border-sky-200 bg-sky-50 px-4 py-3">
+          <p className="text-[10px] font-bold uppercase text-sky-600">Agent Card</p>
+          <p className="mt-1 text-sm font-bold text-sky-900">{agentCard.name}</p>
+          <p className="mt-1 font-mono text-[11px] text-sky-800">
+            skills: [{agentCard.skills.map((s) => s.id).join(", ")}]
+          </p>
+        </div>
+      )}
+
       <div className="flex items-stretch justify-between gap-3">
         <AgentCard agent={agentA} emoji="🤖" color="sky" />
         <div className="flex flex-1 flex-col items-center justify-center px-2">
@@ -33,7 +45,7 @@ export function A2AChatScene({ viz }: Props) {
             <div
               className={`w-full max-w-xs rounded-2xl border-2 px-4 py-3 text-center transition-all ${
                 message.status === "sending"
-                  ? "border-amber-400 bg-amber-50 animate-pulse"
+                  ? "animate-pulse border-amber-400 bg-amber-50"
                   : message.status === "received"
                     ? "border-emerald-400 bg-emerald-50"
                     : "border-indigo-400 bg-indigo-50"
@@ -43,23 +55,22 @@ export function A2AChatScene({ viz }: Props) {
                 {message.from} → {message.to}
               </p>
               <p className="text-sm leading-relaxed text-slate-800">「{message.text}」</p>
-              <p className="mt-2 text-xs text-slate-500">
-                {message.status === "sending" && "📤 发送中..."}
-                {message.status === "received" && "📥 已收到"}
-                {message.status === "reply" && "💬 回复"}
-              </p>
             </div>
           ) : (
             <div className="text-center text-sm text-slate-400">等待消息...</div>
           )}
-          {message && (
-            <div className="mt-3 text-2xl text-amber-500">
-              {message.status === "sending" ? "→" : message.from === "B" ? "←" : "→"}
-            </div>
-          )}
         </div>
         <AgentCard agent={agentB} emoji="🤖" color="violet" />
       </div>
+
+      {payload && (
+        <div className="rounded-xl border border-amber-200 bg-amber-50 px-4 py-3">
+          <p className="text-[10px] font-bold uppercase text-amber-700">JSON-RPC Payload</p>
+          <pre className="mt-2 overflow-x-auto font-mono text-[11px] text-amber-900">
+            {JSON.stringify(payload, null, 2)}
+          </pre>
+        </div>
+      )}
 
       {env && (
         <div className="rounded-xl border-2 border-emerald-300 bg-emerald-50 px-4 py-3 text-center">
@@ -88,7 +99,7 @@ function AgentCard({
   return (
     <div
       className={`flex w-36 flex-col items-center rounded-2xl border-2 px-3 py-4 text-center transition-all ${
-        active ? `${ring} ${bg} shadow-md ring-2 scale-105` : "border-slate-200 bg-white opacity-60"
+        active ? `${ring} ${bg} scale-105 shadow-md ring-2` : "border-slate-200 bg-white opacity-60"
       }`}
     >
       <span className="text-3xl">{emoji}</span>

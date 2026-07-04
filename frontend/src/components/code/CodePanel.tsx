@@ -9,6 +9,8 @@ interface Props {
 
 function highlightLine(step: StepEvent | null, lineMap: Record<string, number>): number | undefined {
   if (!step) return undefined;
+  const flow = step.meta?.flow as { code_line?: number } | undefined;
+  if (typeof flow?.code_line === "number") return flow.code_line;
   return lineMap[step.action] ?? lineMap.compare ?? lineMap.pointer;
 }
 
@@ -17,9 +19,9 @@ export function CodePanel({ algorithm, step }: Props) {
   const lines = algorithm.code_python.split("\n");
 
   return (
-    <div className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm">
-      <h3 className="mb-3 text-sm font-semibold text-slate-700">Python 实现</h3>
-      <div className="overflow-auto rounded-lg border">
+    <div className="flex h-full flex-col rounded-xl border border-slate-200 bg-white p-4 shadow-sm">
+      <h3 className="mb-3 shrink-0 text-sm font-semibold text-slate-700">Python 参考实现</h3>
+      <div className="min-h-0 flex-1 overflow-auto rounded-lg border">
         <SyntaxHighlighter
           language="python"
           style={oneLight}

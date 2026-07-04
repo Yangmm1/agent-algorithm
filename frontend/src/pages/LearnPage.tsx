@@ -4,7 +4,6 @@ import { runAlgorithm, fetchAlgorithm, fetchAlgorithms } from "../api/client";
 import { EditableCodePanel } from "../components/code/EditableCodePanel";
 import { CodePanel } from "../components/code/CodePanel";
 import { ExplanationCard } from "../components/explain/ExplanationCard";
-import { AgentInputPanel } from "../components/input/AgentInputPanel";
 import {
   ArrayInputPanel,
   parseArrayText,
@@ -147,6 +146,11 @@ export function LearnPage() {
     [algorithm, setRunResult],
   );
 
+  useEffect(() => {
+    if (!algorithm || !agentMode) return;
+    void runWithInput({ scenario: "default" });
+  }, [algorithm?.id, agentMode, runWithInput]);
+
   const buildRunOptions = useCallback(
     (mode: PageMode, code: string): Record<string, unknown> => {
       if (mode === "teach" && algorithm && !agentMode) {
@@ -157,38 +161,61 @@ export function LearnPage() {
     [algorithm, agentMode],
   );
 
-  const buildInputFromFields = useCallback((): Record<string, unknown> => {
-    if (!algorithm) return {};
-    if (agentMode) return { scenario: "default" };
-
-    const array = parseArrayText(arrayText);
-    const input: Record<string, unknown> = { array };
-    if (needsTarget) {
-      const target = Number(targetText);
-      if (!Number.isInteger(target)) throw new Error("目标值必须是整数");
-      input.target = target;
-    }
-    return input;
-  }, [algorithm, agentMode, arrayText, targetText, needsTarget]);
-
-  const handleRun = async () => {
-    try {
-      let syncedCode = codeDraft;
-      if (!agentMode) {
-        const array = parseArrayText(arrayText);
-        syncedCode = updateArrayInCode(codeDraft, array);
-        if (needsTarget) {
-          syncedCode = updateTargetInCode(syncedCode, Number(targetText));
-        }
-        setCodeDraft(syncedCode);
+  const handleArrayTextChange = useCallback(
+    (value: string) => {
+      setArrayText(value);
+      try {
+        const array = parseArrayText(value);
+        skipArraySyncRef.current = false;
+        setCodeDraft((prev) => {
+          let next = updateArrayInCode(prev, array);
+          if (needsTarget) {
+            const target = Number(targetText);
+            if (Number.isInteger(target)) {
+              next = updateTargetInCode(next, target);
+            }
+          }
+          return next;
+        });
+      } catch {
+        // 输入未完整（如末尾逗号）时暂不同步代码
       }
+    },
+    [needsTarget, targetText],
+  );
 
-      const input = buildInputFromFields();
-      await runWithInput(input, buildRunOptions(pageMode, syncedCode));
-    } catch (err) {
-      setError(err instanceof Error ? err.message : "运行失败");
-    }
-  };
+  const handleTargetTextChange = useCallback(
+    (value: string) => {
+      setTargetText(value);
+      if (!needsTarget) return;
+      try {
+        const array = parseArrayText(arrayText);
+        const target = Number(value);
+        if (!Number.isInteger(target)) return;
+        skipArraySyncRef.current = false;
+        setCodeDraft((prev) => updateTargetInCode(updateArrayInCode(prev, array), target));
+      } catch {
+        // 等数组输入合法
+      }
+    },
+    [needsTarget, arrayText],
+  );
+
+  const handlePreset = useCallback(
+    (array: number[], target?: number) => {
+      skipArraySyncRef.current = false;
+      setArrayText(array.join(","));
+      if (target !== undefined) setTargetText(String(target));
+      setCodeDraft((prev) => {
+        let next = updateArrayInCode(prev, array);
+        if (target !== undefined && needsTarget) {
+          next = updateTargetInCode(next, target);
+        }
+        return next;
+      });
+    },
+    [needsTarget],
+  );
 
   const handleDragArrayChange = useCallback(
     async (newArray: number[]) => {
@@ -275,6 +302,13 @@ export function LearnPage() {
     try {
       const array = parseArrayText(debouncedArrayText);
       setCodeDraft((prev) => {
+        const current = parseCodeInput(prev, !!needsTarget).array;
+        if (
+          current.length === array.length &&
+          current.every((v, i) => v === array[i])
+        ) {
+          return prev;
+        }
         let next = updateArrayInCode(prev, array);
         if (needsTarget) {
           const target = Number(debouncedTargetText);
@@ -350,95 +384,82 @@ export function LearnPage() {
         <div className="rounded-lg border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-900">
           <strong>练习模式：</strong>
           {agentMode
-            ? "可编辑下方参考代码并运行演示；流程图逐步播放仍可用于理解。"
+            ? "概念演示自动加载，可用下方播放条逐步查看；参考代码为只读。"
             : "拖拽柱状图交换元素，或修改代码顶部的 arr = [...] ，系统会自动重新运行并更新可视化。"}
+        </div>
+      )}
+
+      {!isPractice && agentMode && (
+        <div className="rounded-lg border border-indigo-200 bg-indigo-50 px-4 py-3 text-sm text-indigo-900">
+          <strong>概念演示：</strong>
+          进入页面自动加载 {algorithm.name} 的逐步讲解，使用下方播放条控制进度；右侧代码随步骤高亮。
         </div>
       )}
 
       {!isPractice && !agentMode && (
         <div className="rounded-lg border border-indigo-200 bg-indigo-50 px-4 py-3 text-sm text-indigo-900">
           <strong>教学模式：</strong>
-          修改上方数组或下方 Python 算法代码后，系统会<strong>自动执行你的实现</strong>（约 0.6s）并生成逐步可视化；代码行高亮来自实际运行轨迹。
+          {needsTarget
+            ? "二分查找要求数组已升序排列。修改上方数组或下方 Python 代码后，系统会"
+            : "修改上方数组或下方 Python 算法代码后，系统会"}
+          <strong>自动执行你的实现</strong>（约 0.6s）并生成逐步可视化；代码行高亮来自实际运行轨迹。
         </div>
       )}
 
-      {!isPractice && (
-        <>
-          {agentMode ? (
-            <AgentInputPanel
-              onRun={handleRun}
-              loading={loading}
-              error={error}
-              description={`${algorithm.name}：交互式概念演示，展示算法核心流程与组件关系。`}
-            />
-          ) : (
-            <ArrayInputPanel
-              arrayText={arrayText}
-              targetText={targetText}
-              showTarget={needsTarget}
-              showRunButton={false}
-              onArrayChange={setArrayText}
-              onTargetChange={setTargetText}
-              onPreset={(array, target) => {
-                setArrayText(array.join(","));
-                if (target !== undefined) setTargetText(String(target));
-                setCodeDraft((prev) => {
-                  let next = updateArrayInCode(prev, array);
-                  if (target !== undefined && needsTarget) {
-                    next = updateTargetInCode(next, target);
-                  }
-                  return next;
-                });
-              }}
-              loading={loading}
-              error={error}
-            />
-          )}
-        </>
-      )}
-
-      {isPractice && agentMode && (
-        <AgentInputPanel
-          onRun={handleRun}
+      {!isPractice && !agentMode && (
+        <ArrayInputPanel
+          arrayText={arrayText}
+          targetText={targetText}
+          showTarget={needsTarget}
+          sortedRequired={needsTarget}
+          showRunButton={false}
+          onArrayChange={handleArrayTextChange}
+          onTargetChange={handleTargetTextChange}
+          onPreset={handlePreset}
           loading={loading}
           error={error}
-          description="编辑代码后也可点此重新运行演示。"
         />
       )}
 
-      <div className="grid gap-4 lg:grid-cols-2">
-        {agentMode ? (
-          <AgentFlowVisualizer step={currentStepData} />
-        ) : isPractice ? (
-          <ArrayVisualizer
-            step={currentStepData}
-            liveArray={liveArray}
-            loading={loading}
-            draggable
-            onArrayChange={handleDragArrayChange}
-          />
-        ) : (
-          <ArrayVisualizer step={currentStepData} />
-        )}
+      <div className="grid gap-4 lg:grid-cols-2 lg:items-stretch">
+        <div className="flex min-h-0 flex-col gap-4">
+          <div className="min-h-0 flex-1">
+            {agentMode ? (
+              <AgentFlowVisualizer step={currentStepData} loading={loading} />
+            ) : isPractice ? (
+              <ArrayVisualizer
+                step={currentStepData}
+                liveArray={liveArray}
+                loading={loading}
+                draggable
+                onArrayChange={handleDragArrayChange}
+              />
+            ) : (
+              <ArrayVisualizer step={currentStepData} />
+            )}
+          </div>
 
-        <div className="space-y-4">
+          {(steps.length > 0 || loading) && <PlaybackBar className="shrink-0" />}
+        </div>
+
+        <div className="flex min-h-0 flex-col gap-4">
           <ExplanationCard step={currentStepData} summary={summary} />
-          {agentMode ? (
-            <CodePanel algorithm={algorithm} step={currentStepData} />
-          ) : (
-            <EditableCodePanel
-              algorithm={algorithm}
-              step={currentStepData}
-              code={codeDraft}
-              onChange={setCodeDraft}
-              parseError={parseError}
-              mode={isPractice ? "practice" : "teach"}
-            />
-          )}
+          <div className="min-h-0 flex-1">
+            {agentMode ? (
+              <CodePanel algorithm={algorithm} step={currentStepData} />
+            ) : (
+              <EditableCodePanel
+                algorithm={algorithm}
+                step={currentStepData}
+                code={codeDraft}
+                onChange={setCodeDraft}
+                parseError={parseError}
+                mode={isPractice ? "practice" : "teach"}
+              />
+            )}
+          </div>
         </div>
       </div>
-
-      {(steps.length > 0 || loading) && <PlaybackBar />}
 
       <ReferencesPanel
         references={algorithm.references ?? []}
@@ -460,7 +481,7 @@ export function LearnPage() {
         />
       )}
 
-      {!agentMode && error && (
+      {error && (
         <p className="text-sm text-rose-600">{error}</p>
       )}
     </div>

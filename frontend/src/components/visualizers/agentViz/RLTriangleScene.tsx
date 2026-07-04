@@ -4,6 +4,8 @@ interface TrajectoryStep {
   action: string;
   reward: string;
   V?: string;
+  V_next?: string;
+  target?: string;
   A?: string;
 }
 
@@ -21,6 +23,9 @@ export function RLTriangleScene({ viz }: Props) {
   const highlight = String(viz.highlight ?? "intro");
   const trajectory = (viz.trajectory as TrajectoryStep[]) ?? [];
   const updates = viz.updates as { actor?: string; critic?: string } | undefined;
+  const hasTarget = trajectory.some((row) => row.target !== undefined);
+  const cellClass =
+    "whitespace-nowrap border-r border-slate-200 px-2 py-1.5 text-center last:border-r-0";
 
   return (
     <div className="space-y-4">
@@ -36,7 +41,7 @@ export function RLTriangleScene({ viz }: Props) {
               key={role.key}
               className={`flex w-28 flex-col items-center rounded-xl border-2 px-2 py-3 text-center transition-all ${
                 active
-                  ? "border-indigo-500 bg-indigo-50 ring-2 ring-indigo-200 scale-105"
+                  ? "scale-105 border-indigo-500 bg-indigo-50 ring-2 ring-indigo-200"
                   : "border-slate-200 bg-white opacity-50"
               }`}
             >
@@ -48,34 +53,42 @@ export function RLTriangleScene({ viz }: Props) {
         })}
       </div>
 
-      {highlight === "actor" && (
-        <p className="text-center text-xs text-indigo-600">🔄 Actor → 环境 → 奖励（循环采集）</p>
-      )}
-
       {trajectory.length > 0 && (
         <div className="overflow-x-auto rounded-xl border border-slate-200 bg-white">
-          <table className="w-full min-w-[480px] text-left text-xs">
+          <table className="w-full table-fixed text-xs">
             <thead className="bg-slate-100 text-slate-600">
               <tr>
-                <th className="px-3 py-2">步</th>
-                <th className="px-3 py-2">状态</th>
-                <th className="px-3 py-2">动作</th>
-                <th className="px-3 py-2">奖励</th>
-                {trajectory[0]?.V !== undefined && <th className="px-3 py-2">V 估价</th>}
-                {trajectory[0]?.A !== undefined && <th className="px-3 py-2">优势 A</th>}
+                <th className={cellClass}>步</th>
+                <th className={cellClass}>状态 s</th>
+                <th className={cellClass}>动作 a</th>
+                <th className={cellClass}>奖励 r</th>
+                {trajectory[0]?.V !== undefined && <th className={cellClass}>V(s)</th>}
+                {trajectory[0]?.V_next !== undefined && <th className={cellClass}>V(s')</th>}
+                {hasTarget && <th className={cellClass}>TD target</th>}
+                {trajectory[0]?.A !== undefined && <th className={cellClass}>优势 A</th>}
               </tr>
             </thead>
             <tbody>
               {trajectory.map((row) => (
-                <tr key={row.step} className="border-t border-slate-100">
-                  <td className="px-3 py-2 font-medium">{row.step}</td>
-                  <td className="px-3 py-2">{row.state}</td>
-                  <td className="px-3 py-2">{row.action}</td>
-                  <td className="px-3 py-2 text-emerald-700">{row.reward}</td>
-                  {row.V !== undefined && <td className="px-3 py-2 text-sky-700">{row.V}</td>}
+                <tr key={row.step} className="border-t border-slate-200">
+                  <td className={`${cellClass} font-medium`}>{row.step}</td>
+                  <td className={`${cellClass} font-mono`}>{row.state}</td>
+                  <td className={cellClass}>{row.action}</td>
+                  <td className={`${cellClass} text-emerald-700`}>{row.reward}</td>
+                  {row.V !== undefined && (
+                    <td className={`${cellClass} text-sky-700`}>{row.V}</td>
+                  )}
+                  {row.V_next !== undefined && (
+                    <td className={`${cellClass} text-sky-600`}>{row.V_next}</td>
+                  )}
+                  {hasTarget && (
+                    <td className={`${cellClass} font-mono text-amber-800`}>
+                      {row.target ?? "—"}
+                    </td>
+                  )}
                   {row.A !== undefined && (
                     <td
-                      className={`px-3 py-2 font-semibold ${
+                      className={`${cellClass} font-semibold ${
                         row.A.includes("✓") ? "text-emerald-600" : row.A.includes("✗") ? "text-rose-600" : ""
                       }`}
                     >
@@ -91,18 +104,14 @@ export function RLTriangleScene({ viz }: Props) {
 
       {updates && (
         <div className="grid gap-2 sm:grid-cols-2">
-          <div className="rounded-lg bg-indigo-50 px-3 py-2 text-xs">
-            <strong>Actor：</strong>{updates.actor}
+          <div className="rounded-lg bg-indigo-50 px-3 py-2 font-mono text-[11px]">
+            <strong className="font-sans">Actor：</strong>
+            {updates.actor}
           </div>
-          <div className="rounded-lg bg-sky-50 px-3 py-2 text-xs">
-            <strong>Critic：</strong>{updates.critic}
+          <div className="rounded-lg bg-sky-50 px-3 py-2 font-mono text-[11px]">
+            <strong className="font-sans">Critic：</strong>
+            {updates.critic}
           </div>
-        </div>
-      )}
-
-      {highlight === "advantage" && (
-        <div className="rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-center text-xs text-amber-900">
-          公式：A = 实际回报 G − Critic 预测 V &nbsp;|&nbsp; A &gt; 0 说明比预期好
         </div>
       )}
     </div>

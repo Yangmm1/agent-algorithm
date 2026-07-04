@@ -14,20 +14,22 @@ def flow_step(
     metrics: dict[str, Any] | None = None,
     viz: dict[str, Any] | None = None,
     action: StepAction = StepAction.NOTE,
+    code_line: int | None = None,
 ) -> StepEvent:
+    flow_meta: dict[str, Any] = {
+        "panel": panel,
+        "nodes": nodes,
+        "edges": edges,
+        "metrics": metrics or {},
+        "viz": viz or {},
+    }
+    if code_line is not None:
+        flow_meta["code_line"] = code_line
     return make_step(
         step,
         action,
         explanation=explanation,
-        meta={
-            "flow": {
-                "panel": panel,
-                "nodes": nodes,
-                "edges": edges,
-                "metrics": metrics or {},
-                "viz": viz or {},
-            }
-        },
+        meta={"flow": flow_meta},
     )
 
 

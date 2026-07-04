@@ -1,8 +1,12 @@
+import { computeBarHeight } from "../arrayVisualUtils";
+
 interface GroupItem {
   label: string;
   text: string;
   reward: number;
   advantage?: number | null;
+  ratio?: number;
+  seq_ratio?: number;
   best?: boolean;
 }
 
@@ -18,28 +22,35 @@ export function GroupCompareScene({ viz }: Props) {
   const stdReward = viz.std_reward as number | null | undefined;
   const advantageFormula = viz.advantage_formula as string | undefined;
   const level = viz.level as string | undefined;
-  const maxReward = Math.max(...items.map((i) => i.reward), 0.01);
+  const showRatio = mode === "clip";
+
+  if (mode === "compare" && !items.length) {
+    return (
+      <div className="rounded-xl border border-indigo-200 bg-indigo-50 px-4 py-3 text-center text-sm text-indigo-900">
+        {prompt}
+      </div>
+    );
+  }
 
   return (
     <div className="space-y-4">
       <div className="rounded-xl border border-indigo-200 bg-indigo-50 px-4 py-3">
-        <p className="text-[10px] font-bold uppercase text-indigo-500">用户问题</p>
+        <p className="text-[10px] font-bold uppercase text-indigo-500">Prompt</p>
         <p className="mt-1 text-sm font-medium text-indigo-900">{prompt}</p>
         {level === "sequence" && (
-          <p className="mt-1 text-xs text-indigo-600">📄 序列级：整条回答作为一个整体评价</p>
+          <p className="mt-1 text-xs text-indigo-600">📄 序列级：整条回答作为一个优化单位</p>
         )}
       </div>
 
       {meanReward != null && (
         <p className="text-center text-xs text-slate-600">
-          组内平均分 μ = <strong>{meanReward}</strong>
+          μ = <strong>{meanReward}</strong>
           {stdReward != null && (
             <>
               {" "}
-              · 标准差 σ = <strong>{stdReward}</strong>
+              · σ = <strong>{stdReward}</strong>
             </>
           )}
-          {mode === "advantage" && "（高于 μ → 加强，低于 μ → 减弱）"}
         </p>
       )}
 
@@ -47,12 +58,20 @@ export function GroupCompareScene({ viz }: Props) {
         <p className="text-center font-mono text-xs text-indigo-700">{advantageFormula}</p>
       )}
 
+      {showRatio && (
+        <p className="text-center font-mono text-[11px] text-amber-800">
+          {level === "sequence" ? "seq_ratio" : "ratio"} = exp(log π − log π_old)，clip ∈ [0.8, 1.2]
+        </p>
+      )}
+
       <div className="space-y-3">
         {items.map((item, i) => {
-          const barWidth = `${(item.reward / maxReward) * 100}%`;
+          const rewards = items.map((entry) => entry.reward);
+          const barPercent = computeBarHeight(item.reward, rewards, 100);
           const adv = item.advantage;
           const advPositive = adv != null && adv > 0;
           const advNegative = adv != null && adv < 0;
+          const ratioVal = item.seq_ratio ?? item.ratio;
 
           return (
             <div
@@ -73,38 +92,35 @@ export function GroupCompareScene({ viz }: Props) {
                     {item.text}
                   </p>
                 </div>
-                <div className="shrink-0 text-right">
-                  <p className="text-sm font-bold text-indigo-700">R={item.reward}</p>
+                <div className="shrink-0 text-right font-mono text-xs">
+                  <p className="font-bold text-indigo-700">R={item.reward}</p>
                   {adv != null && (
                     <p
-                      className={`text-xs font-semibold ${
+                      className={`font-semibold ${
                         advPositive ? "text-emerald-600" : advNegative ? "text-rose-600" : ""
                       }`}
                     >
                       A={adv > 0 ? "+" : ""}
                       {adv}
-                      {advPositive && " ↑"}
-                      {advNegative && " ↓"}
+                    </p>
+                  )}
+                  {ratioVal != null && (
+                    <p className="text-amber-700">
+                      {item.seq_ratio != null ? "seq_r" : "r"}={ratioVal}
                     </p>
                   )}
                 </div>
               </div>
               <div className="mt-2 h-2 overflow-hidden rounded-full bg-slate-100">
                 <div
-                  className={`h-full rounded-full transition-all ${
-                    item.best ? "bg-emerald-500" : "bg-indigo-400"
-                  }`}
-                  style={{ width: barWidth }}
+                  className={`h-full rounded-full ${item.best ? "bg-emerald-500" : "bg-indigo-400"}`}
+                  style={{ width: `${barPercent}%` }}
                 />
               </div>
             </div>
           );
         })}
       </div>
-
-      {mode === "update" && (
-        <p className="text-center text-xs text-emerald-700">↑ 绿色回答概率提高 &nbsp; ↓ 低分回答概率降低</p>
-      )}
     </div>
   );
 }

@@ -21,16 +21,20 @@ class A2CGenerator(BaseStepGenerator):
             flow_step(
                 idx,
                 action=StepAction.INIT,
-                panel="三个角色",
-                explanation="A2C = 演员(Actor) + 评论家(Critic) + 环境，三者配合学习。",
+                panel="网络结构",
+                explanation="A2CNet 共享 backbone：actor 头输出动作 logits，critic 头输出 V(s)。",
+                code_line=4,
                 nodes=[],
                 edges=[],
                 viz={
                     "type": "rl_triangle",
-                    "caption": "Actor 做决策，Critic 打分数，环境给反馈",
+                    "caption": "一个网络，两个头：策略 + 价值",
                     "highlight": "intro",
-                    "loop_step": 0,
                     "trajectory": [],
+                    "data_flow": [
+                        "forward(x) → (actor_logits, critic_value)",
+                        "Actor 选动作，Critic 估状态价值",
+                    ],
                 },
             )
         )
@@ -39,19 +43,23 @@ class A2CGenerator(BaseStepGenerator):
         steps.append(
             flow_step(
                 idx,
-                panel="Actor 与环境互动",
-                explanation="Actor 在游戏/环境里试动作，记录状态、动作、奖励。",
+                panel="采集轨迹",
+                explanation="Actor 在环境中 rollout，收集 (s, a, r, s', done) 批次数据。",
+                code_line=17,
                 nodes=[],
                 edges=[],
                 viz={
                     "type": "rl_triangle",
-                    "caption": "Actor 连续试 3 步，收集经验",
+                    "caption": "rollout → states, actions, rewards, next_states, dones",
                     "highlight": "actor",
-                    "loop_step": 1,
                     "trajectory": [
-                        {"step": 1, "state": "起点", "action": "向右", "reward": "+1"},
-                        {"step": 2, "state": "中间", "action": "向上", "reward": "+0.5"},
-                        {"step": 3, "state": "终点前", "action": "向右", "reward": "+1"},
+                        {"step": 1, "state": "s₁", "action": "→", "reward": "+1"},
+                        {"step": 2, "state": "s₂", "action": "↑", "reward": "+0.5"},
+                        {"step": 3, "state": "s₃", "action": "→", "reward": "+1"},
+                    ],
+                    "data_flow": [
+                        "与环境交互 T 步",
+                        "记录 states, actions, rewards, next_states, dones",
                     ],
                 },
             )
@@ -61,20 +69,21 @@ class A2CGenerator(BaseStepGenerator):
         steps.append(
             flow_step(
                 idx,
-                panel="Critic 估价",
-                explanation="Critic 预测每个状态「值多少钱」V(s)，像给局面打分。",
+                panel="前向估值",
+                explanation="对 states 和 next_states 分别前向，得到 V(s) 和 V(s')。",
+                code_line=18,
                 nodes=[],
                 edges=[],
                 viz={
                     "type": "rl_triangle",
-                    "caption": "Critic 给每步状态打分",
+                    "caption": "logits, values = net(states); _, next_values = net(next_states)",
                     "highlight": "critic",
-                    "loop_step": 2,
                     "trajectory": [
-                        {"step": 1, "state": "起点", "action": "→", "reward": "+1", "V": "0.8"},
-                        {"step": 2, "state": "中间", "action": "↑", "reward": "+0.5", "V": "1.2"},
-                        {"step": 3, "state": "终点前", "action": "→", "reward": "+1", "V": "0.5"},
+                        {"step": 1, "state": "s₁", "action": "→", "reward": "+1", "V": "0.80", "V_next": "1.20"},
+                        {"step": 2, "state": "s₂", "action": "↑", "reward": "+0.5", "V": "1.20", "V_next": "0.50"},
+                        {"step": 3, "state": "s₃", "action": "→", "reward": "+1", "V": "0.50", "V_next": "0.00"},
                     ],
+                    "formula": "V(s) = critic(states)  |  V(s') = critic(next_states)",
                 },
             )
         )
@@ -83,19 +92,24 @@ class A2CGenerator(BaseStepGenerator):
         steps.append(
             flow_step(
                 idx,
-                panel="算优势 A",
-                explanation="优势 A = 实际回报 G − Critic 预测 V。A>0 说明「比预期好」，该多做。",
+                panel="TD 优势",
+                explanation="用 TD target 计算优势：targets = r + γV(s')，advantages = targets − V(s)。",
+                code_line=21,
                 nodes=[],
                 edges=[],
                 viz={
                     "type": "rl_triangle",
-                    "caption": "比预期好 → 强化；比预期差 → 减少",
+                    "caption": "TD 误差作为 Advantage，比纯 MC 回报方差更小",
                     "highlight": "advantage",
-                    "loop_step": 3,
                     "trajectory": [
-                        {"step": 1, "state": "起点", "action": "→", "reward": "+1", "V": "0.8", "A": "+1.7 ✓"},
-                        {"step": 2, "state": "中间", "action": "↑", "reward": "+0.5", "V": "1.2", "A": "+0.3"},
-                        {"step": 3, "state": "终点前", "action": "→", "reward": "+1", "V": "0.5", "A": "-0.2 ✗"},
+                        {"step": 1, "state": "s₁", "action": "→", "reward": "+1", "V": "0.80", "target": "2.19", "A": "+1.39 ✓"},
+                        {"step": 2, "state": "s₂", "action": "↑", "reward": "+0.5", "V": "1.20", "target": "1.00", "A": "-0.20 ✗"},
+                        {"step": 3, "state": "s₃", "action": "→", "reward": "+1", "V": "0.50", "target": "1.00", "A": "+0.50 ✓"},
+                    ],
+                    "formula": "targets = r + γ·V(s')·(1−done)  |  A = targets − V(s)",
+                    "data_flow": [
+                        "targets = rewards + gamma * next_values * (1 - dones)",
+                        "advantages = targets - values.detach()",
                     ],
                 },
             )
@@ -105,17 +119,21 @@ class A2CGenerator(BaseStepGenerator):
         steps.append(
             flow_step(
                 idx,
-                panel="一起更新",
-                explanation="Actor 按 A 调整策略；Critic 按真实回报修正预测。",
+                panel="同步更新",
+                explanation="Actor 用 log_prob×A 更新策略；Critic 用 A² 缩小预测误差；一次 backward 同步完成。",
+                code_line=24,
                 nodes=[],
                 edges=[],
                 viz={
                     "type": "rl_triangle",
-                    "caption": "Actor 和 Critic 同步更新参数",
+                    "caption": "loss = actor_loss + critic_loss → backward → step",
                     "highlight": "update",
-                    "loop_step": 4,
                     "trajectory": [],
-                    "updates": {"actor": "加强好动作概率", "critic": "缩小预测误差"},
+                    "updates": {
+                        "actor": "actor_loss = −mean(log_prob × A)",
+                        "critic": "critic_loss = mean(A²)",
+                    },
+                    "formula": "actor_loss = −(log π(a|s) · A).mean()  |  critic_loss = A².mean()",
                 },
             )
         )
@@ -125,16 +143,15 @@ class A2CGenerator(BaseStepGenerator):
             steps,
             idx,
             panel="完成",
-            explanation="A2C 核心：用 Critic 的评分减少学习噪声，比纯 Actor 更稳。",
+            explanation="复现要点：共享网络 → rollout → TD 优势 → actor+critic 联合 loss。",
             nodes=[],
             edges=[],
-            metrics={"total_reward": 2.5},
+            metrics={"gamma": 0.99},
             viz={
                 "type": "rl_triangle",
-                "caption": "✓ 一轮学习完成",
+                "caption": "✓ 一轮 A2C 更新完成",
                 "highlight": "done",
-                "loop_step": 5,
                 "trajectory": [],
             },
-            summary={"paradigm": "actor-critic", "key_idea": "advantage reduces variance"},
+            summary={"paradigm": "actor-critic", "key_idea": "TD advantage + joint update"},
         )

@@ -20,6 +20,7 @@
     "pointer": 3,
     "done": 10
   },
+  "disclaimer": "二分查找前提：数组必须升序排列。对无序数组运行会得到错误结果（即使目标存在）。",
   "content_level": "standard",
   "last_reviewed": "2026-07-03",
   "references": [

@@ -7,52 +7,79 @@ export function DirectRewardScene({ viz }: Props) {
   const output = viz.output as string | null;
   const reward = viz.reward as number | null | undefined;
   const rewardLabel = viz.reward_label as string | undefined;
-  const formula = viz.formula as string | undefined;
-  const compare = viz.compare as { drpo: string; dpo: string } | undefined;
   const phase = String(viz.phase ?? "");
+  const cases = viz.cases as
+    | { label: string; length: number; grpo_r: number; drpo_r: number }[]
+    | undefined;
+
+  if (phase === "intro" && cases) {
+    return (
+      <div className="space-y-4">
+        <p className="text-center text-sm font-medium text-slate-800">{prompt}</p>
+        <div className="overflow-x-auto rounded-xl border border-slate-200 bg-white">
+          <table className="w-full min-w-[420px] text-left text-xs">
+            <thead className="bg-slate-100 text-slate-600">
+              <tr>
+                <th className="px-3 py-2">情况</th>
+                <th className="px-3 py-2">长度</th>
+                <th className="px-3 py-2">GRPO 奖励</th>
+                <th className="px-3 py-2">DRPO 奖励</th>
+              </tr>
+            </thead>
+            <tbody>
+              {cases.map((c) => (
+                <tr key={c.label} className="border-t border-slate-100">
+                  <td className="px-3 py-2 font-medium">{c.label}</td>
+                  <td className="px-3 py-2">{c.length} tokens</td>
+                  <td className="px-3 py-2 text-rose-600">{c.grpo_r}</td>
+                  <td className="px-3 py-2 font-bold text-emerald-700">{c.drpo_r}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+        <p className="text-center text-xs text-indigo-700">
+          DRPO 解耦：答对不罚长度，答错才罚冗长
+        </p>
+      </div>
+    );
+  }
 
   return (
     <div className="space-y-4">
+      <div className="rounded-xl border border-slate-200 bg-slate-50 px-4 py-2 text-sm">
+        <span className="text-xs text-slate-500">Prompt：</span>
+        <p className="font-medium text-slate-800">{prompt}</p>
+      </div>
+
       <div className="flex flex-col items-center gap-4 sm:flex-row sm:justify-center">
         <FlowBox emoji="❓" title="输入" content={prompt} active={phase === "intro"} />
-        <Arrow active={!!output} />
-        <FlowBox emoji="🤖" title="模型输出" content={output ?? "等待生成..."} active={!!output} />
+        <Arrow active={!!output || phase === "update"} />
+        <FlowBox
+          emoji="🤖"
+          title="模型输出"
+          content={output ?? "等待生成..."}
+          active={!!output}
+        />
         <Arrow active={reward != null} />
         <FlowBox
           emoji="⭐"
-          title="奖励分数 R"
+          title="DRPO 奖励 R"
           content={
             reward != null
               ? `${reward}${rewardLabel ? `\n${rewardLabel}` : ""}`
-              : "等待评分..."
+              : phase === "update"
+                ? output ?? "组内 4 条回答"
+                : "等待评分..."
           }
-          active={reward != null}
-          highlight
+          active={reward != null || phase === "update"}
+          highlight={reward != null && reward > 0}
         />
       </div>
 
-      {formula && (
-        <div className="rounded-xl border border-indigo-200 bg-indigo-50 px-4 py-3 text-center font-mono text-sm text-indigo-900">
-          {formula}
-        </div>
-      )}
-
-      {compare && (
-        <div className="grid gap-3 sm:grid-cols-2">
-          <div className="rounded-lg border border-emerald-200 bg-emerald-50 p-3 text-center text-xs">
-            <strong>DRPO</strong>
-            <p className="mt-1">{compare.drpo}</p>
-          </div>
-          <div className="rounded-lg border border-sky-200 bg-sky-50 p-3 text-center text-xs">
-            <strong>DPO</strong>
-            <p className="mt-1">{compare.dpo}</p>
-          </div>
-        </div>
-      )}
-
-      {phase === "update" && reward != null && (
-        <p className="text-center text-sm text-emerald-700">
-          R = {reward} 越高 → 这次回答对模型的「强化」越大
+      {phase === "score_wrong" && reward != null && reward < 0 && (
+        <p className="text-center text-xs text-rose-700">
+          答错 {Math.abs(reward).toFixed(2)} 分来自长度惩罚 + 零分
         </p>
       )}
     </div>
@@ -90,7 +117,5 @@ function FlowBox({
 }
 
 function Arrow({ active }: { active?: boolean }) {
-  return (
-    <span className={`text-2xl ${active ? "text-amber-500" : "text-slate-300"}`}>→</span>
-  );
+  return <span className={`text-2xl ${active ? "text-amber-500" : "text-slate-300"}`}>→</span>;
 }

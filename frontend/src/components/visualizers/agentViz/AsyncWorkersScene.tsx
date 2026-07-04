@@ -42,6 +42,11 @@ export function AsyncWorkersScene({ viz }: Props) {
               Worker {w.id} ──∇──↓
             </div>
           ))}
+        {phase === "sync" && (
+          <p className="text-center text-xs font-mono text-indigo-700">
+            local_net.load_state_dict(global_net.state_dict())
+          </p>
+        )}
         {phase === "rollout" && (
           <p className="text-xs text-slate-500">各 Worker 独立与环境交互，互不等待</p>
         )}

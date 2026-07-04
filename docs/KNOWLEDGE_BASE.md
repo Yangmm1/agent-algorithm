@@ -98,10 +98,10 @@
 
 | 项目 | 结论 |
 |------|------|
-| 命名 | ⚠️ **非标准论文算法名**，为教学抽象 |
-| 数学形式 loss = −R·log π | ✅ 等同 REINFORCE 策略梯度思路 |
-| 与 DPO 对比 | ✅ 标量 reward vs 偏好对，对比合理 |
-| 处理 | ✅ 已加 disclaimer + Sutton & Barto / RLHF 引用 |
+| 命名 | ⚠️ 学术界有两个 DRPO 同名缩写，本演示采用 **Decoupled Reward**（解耦长度奖励） |
+| 核心逻辑 | ✅ 答对 R=1.0 不罚长度；答错才施加 length_penalty |
+| 训练框架 | ✅ 接入 GRPO 组内归一化 + PPO clip，仅替换 reward 函数 |
+| 处理 | ✅ disclaimer 已说明与 Divergence Regularized DRPO 的区别 |
 
 ### GRPO (`grpo`)
 

@@ -4,6 +4,7 @@ import {
   barClasses,
   barWidth,
   CHART_HEIGHT,
+  computeBarHeight,
   getIndexRole,
   pointerLabel,
 } from "./arrayVisualUtils";
@@ -38,7 +39,7 @@ export function ArrayVisualizer({
   if (!displayArray || displayArray.length === 0) {
     return (
       <div
-        className={`flex h-80 items-center justify-center rounded-xl border border-dashed bg-white text-slate-500 ${
+        className={`flex h-full min-h-80 items-center justify-center rounded-xl border border-dashed bg-white text-slate-500 ${
           draggable ? "border-emerald-300 bg-emerald-50/30" : "border-slate-300"
         }`}
       >
@@ -49,7 +50,6 @@ export function ArrayVisualizer({
     );
   }
 
-  const maxValue = Math.max(...displayArray.map((v) => Math.abs(v)), 1);
   const target =
     step && typeof step.meta.target === "number" ? step.meta.target : null;
   const hasRange =
@@ -64,7 +64,7 @@ export function ArrayVisualizer({
 
   return (
     <div
-      className={`rounded-xl bg-white p-6 shadow-sm ${
+      className={`flex h-full flex-col rounded-xl bg-white p-6 shadow-sm ${
         draggable ? "border-2 border-emerald-200" : "border border-slate-200"
       }`}
     >
@@ -101,7 +101,7 @@ export function ArrayVisualizer({
       >
         {displayArray.map((value, index) => {
           const role = step ? getIndexRole(index, step) : "default";
-          const barHeight = Math.max((Math.abs(value) / maxValue) * CHART_HEIGHT, 28);
+          const barHeight = computeBarHeight(value, displayArray, CHART_HEIGHT);
           const label = step ? pointerLabel(index, step) : null;
           const isDragging = dragIndex === index;
           const isOver =

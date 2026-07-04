@@ -21,18 +21,27 @@ class A2AGenerator(BaseStepGenerator):
             flow_step(
                 idx,
                 action=StepAction.INIT,
-                panel="两个智能体就位",
-                explanation="A2A：两个 Agent 像「同事」一样，用统一消息格式对话协作。",
+                panel="Agent Card 名片",
+                explanation="A2A 第一步：每个 Agent 发布 JSON 名片（Agent Card），声明自己能做什么，供其他 Agent 发现能力。",
+                code_line=4,
                 nodes=[],
                 edges=[],
                 viz={
                     "type": "a2a_chat",
-                    "caption": "两个智能体各自看到局部信息，准备协作",
+                    "caption": "能力发现：像交换名片",
                     "agents": [
-                        {"id": "A", "title": "智能体 A", "subtitle": "看到：局部任务 A", "active": True},
-                        {"id": "B", "title": "智能体 B", "subtitle": "看到：局部任务 B", "active": True},
+                        {"id": "A", "title": "智能体 A", "subtitle": "发布 Agent Card", "active": True},
+                        {"id": "B", "title": "智能体 B", "subtitle": "发布 Agent Card", "active": True},
                     ],
                     "message": None,
+                    "agent_card": {
+                        "name": "DataAgent",
+                        "skills": [{"id": "summarize", "name": "Summarize Data"}],
+                    },
+                    "data_flow": [
+                        "定义 agent_card JSON（name + skills）",
+                        "注册到 A2A 服务，供其他 Agent 查询",
+                    ],
                 },
             )
         )
@@ -41,16 +50,17 @@ class A2AGenerator(BaseStepGenerator):
         steps.append(
             flow_step(
                 idx,
-                panel="A 发出消息",
-                explanation="A 把「我要做什么、当前状态、目标」打包成一条标准消息。",
+                panel="构建 JSON-RPC 请求",
+                explanation="A 按 A2A 规范构造 tasks/send 请求体：jsonrpc + method + message.parts。",
+                code_line=12,
                 nodes=[],
                 edges=[],
                 viz={
                     "type": "a2a_chat",
-                    "caption": "A 写好消息，准备发给 B",
+                    "caption": "标准 HTTP/JSON-RPC 消息格式",
                     "agents": [
-                        {"id": "A", "title": "智能体 A", "subtitle": "正在发送...", "active": True},
-                        {"id": "B", "title": "智能体 B", "subtitle": "等待消息", "active": False},
+                        {"id": "A", "title": "智能体 A", "subtitle": "构造 payload", "active": True},
+                        {"id": "B", "title": "智能体 B", "subtitle": "等待请求", "active": False},
                     ],
                     "message": {
                         "from": "A",
@@ -58,6 +68,15 @@ class A2AGenerator(BaseStepGenerator):
                         "text": "请协助完成子任务：汇总数据，当前进度 60%",
                         "status": "sending",
                     },
+                    "payload": {
+                        "jsonrpc": "2.0",
+                        "method": "tasks/send",
+                        "params": {"message": {"role": "user", "parts": [{"type": "text"}]}},
+                    },
+                    "data_flow": [
+                        "payload = {jsonrpc, method: tasks/send, params.message}",
+                        "message.parts[0].text = 用户/query 内容",
+                    ],
                 },
             )
         )
@@ -66,16 +85,17 @@ class A2AGenerator(BaseStepGenerator):
         steps.append(
             flow_step(
                 idx,
-                panel="B 收到并理解",
-                explanation="B 解析消息，更新对整体任务的理解，并规划自己的动作。",
+                panel="B 接收并解析",
+                explanation="B 通过 HTTP POST 收到 JSON-RPC 响应，解析 message 并规划子任务。",
+                code_line=26,
                 nodes=[],
                 edges=[],
                 viz={
                     "type": "a2a_chat",
-                    "caption": "消息到达 B，B 开始规划",
+                    "caption": "response = requests.post(agent_url, json=payload)",
                     "agents": [
                         {"id": "A", "title": "智能体 A", "subtitle": "等待回复", "active": False},
-                        {"id": "B", "title": "智能体 B", "subtitle": "已读懂消息 ✓", "active": True},
+                        {"id": "B", "title": "智能体 B", "subtitle": "已解析 message ✓", "active": True},
                     ],
                     "message": {
                         "from": "A",
@@ -83,6 +103,10 @@ class A2AGenerator(BaseStepGenerator):
                         "text": "请协助完成子任务：汇总数据，当前进度 60%",
                         "status": "received",
                     },
+                    "data_flow": [
+                        "requests.post → HTTP 传输",
+                        "response.json() → 解析任务状态",
+                    ],
                 },
             )
         )
@@ -91,16 +115,17 @@ class A2AGenerator(BaseStepGenerator):
         steps.append(
             flow_step(
                 idx,
-                panel="一起行动",
-                explanation="双方对齐目标后，各自执行动作，环境返回联合结果/奖励。",
+                panel="协作执行任务",
+                explanation="双方各自执行动作，A2A 管理任务生命周期；与 MCP（Agent↔Tool）互补。",
+                code_line=26,
                 nodes=[],
                 edges=[],
                 viz={
                     "type": "a2a_chat",
-                    "caption": "协作完成，环境给出反馈",
+                    "caption": "A2A 管 Agent↔Agent，MCP 管 Agent↔Tool",
                     "agents": [
-                        {"id": "A", "title": "智能体 A", "subtitle": "执行动作 a_A", "active": True},
-                        {"id": "B", "title": "智能体 B", "subtitle": "执行动作 a_B", "active": True},
+                        {"id": "A", "title": "智能体 A", "subtitle": "执行 a_A", "active": True},
+                        {"id": "B", "title": "智能体 B", "subtitle": "执行 a_B", "active": True},
                     ],
                     "message": {
                         "from": "B",
@@ -108,7 +133,8 @@ class A2AGenerator(BaseStepGenerator):
                         "text": "收到，我来处理汇总部分",
                         "status": "reply",
                     },
-                    "environment": {"label": "环境反馈", "reward": "+1.0 任务推进"},
+                    "environment": {"label": "任务状态更新", "reward": "status=completed"},
+                    "formula": "A2A = Agent↔Agent  |  MCP = Agent↔Tool",
                 },
             )
         )
@@ -118,19 +144,18 @@ class A2AGenerator(BaseStepGenerator):
             steps,
             idx,
             panel="协作完成",
-            explanation="核心：A2A = 标准化「Agent 之间怎么说话」，让不同系统能互操作。",
+            explanation="复现要点：Agent Card 发现能力 → JSON-RPC 发任务 → 解析响应 → 协作执行。",
             nodes=[],
             edges=[],
-            metrics={"messages": 2},
+            metrics={"protocol": "JSON-RPC"},
             viz={
                 "type": "a2a_chat",
-                "caption": "✓ 协作成功",
+                "caption": "✓ 跨框架 Agent 互操作",
                 "agents": [
                     {"id": "A", "title": "智能体 A", "subtitle": "完成", "active": True},
                     {"id": "B", "title": "智能体 B", "subtitle": "完成", "active": True},
                 ],
                 "message": None,
-                "environment": {"label": "联合奖励", "reward": "R = +1.0"},
             },
-            summary={"paradigm": "multi-agent communication", "key_idea": "standardized agent messages"},
+            summary={"paradigm": "multi-agent communication", "key_idea": "Agent Card + JSON-RPC tasks"},
         )

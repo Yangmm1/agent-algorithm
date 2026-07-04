@@ -10,15 +10,28 @@ interface Props {
   error?: string | null;
   /** 教学模式改为修改数组后自动运行，无需手动按钮 */
   showRunButton?: boolean;
+  presets?: { label: string; array: number[]; target?: number }[];
+  sortedRequired?: boolean;
 }
 
-const PRESETS: { label: string; array: number[]; target?: number }[] = [
+const SORTING_PRESETS: { label: string; array: number[]; target?: number }[] = [
   { label: "默认", array: [5, 2, 8, 1, 9] },
   { label: "逆序", array: [9, 8, 5, 2, 1] },
   { label: "已排序", array: [1, 2, 5, 8, 9] },
   { label: "含重复", array: [3, 1, 3, 2, 1] },
-  { label: "查找 5", array: [1, 2, 5, 8, 9], target: 5 },
 ];
+
+const BINARY_SEARCH_PRESETS: { label: string; array: number[]; target?: number }[] = [
+  { label: "默认", array: [1, 2, 5, 8, 9], target: 5 },
+  { label: "查找 2", array: [1, 2, 5, 8, 9], target: 2 },
+  { label: "查找 9", array: [1, 2, 5, 8, 9], target: 9 },
+  { label: "未找到", array: [1, 2, 5, 8, 9], target: 7 },
+  { label: "未排序(错例)", array: [5, 2, 8, 1, 9], target: 2 },
+];
+
+function isSortedAscending(arr: number[]): boolean {
+  return arr.every((v, i) => i === 0 || arr[i - 1] <= v);
+}
 
 export function ArrayInputPanel({
   arrayText,
@@ -31,9 +44,30 @@ export function ArrayInputPanel({
   loading = false,
   error = null,
   showRunButton = true,
+  presets,
+  sortedRequired = false,
 }: Props) {
+  const activePresets = presets ?? (showTarget ? BINARY_SEARCH_PRESETS : SORTING_PRESETS);
+  let sortedWarning: string | null = null;
+  if (sortedRequired) {
+    try {
+      const arr = parseArrayText(arrayText);
+      if (!isSortedAscending(arr)) {
+        sortedWarning = "当前数组未升序排列，二分查找结果可能不正确（算法要求有序数组）";
+      }
+    } catch {
+      // 等用户输入合法数组
+    }
+  }
+
   return (
     <div className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm">
+      {sortedRequired && (
+        <p className="mb-3 text-xs text-amber-800">
+          前提：<strong>数组必须升序排列</strong>，否则即使目标存在也可能找不到。
+        </p>
+      )}
+
       <div className="flex flex-wrap items-end gap-3">
         <label className="flex min-w-[240px] flex-1 flex-col gap-1 text-sm">
           数组（逗号分隔，长度 2–20）
@@ -41,7 +75,7 @@ export function ArrayInputPanel({
             value={arrayText}
             onChange={(e) => onArrayChange(e.target.value)}
             className="rounded-lg border px-3 py-2 font-mono text-sm"
-            placeholder="5,2,8,1,9"
+            placeholder={showTarget ? "1,2,5,8,9" : "5,2,8,1,9"}
           />
         </label>
 
@@ -73,7 +107,7 @@ export function ArrayInputPanel({
       )}
 
       <div className="mt-3 flex flex-wrap gap-2">
-        {PRESETS.map((preset) => (
+        {activePresets.map((preset) => (
           <button
             key={preset.label}
             type="button"
@@ -84,6 +118,12 @@ export function ArrayInputPanel({
           </button>
         ))}
       </div>
+
+      {sortedWarning && (
+        <p className="mt-3 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-900">
+          {sortedWarning}
+        </p>
+      )}
 
       {error && <p className="mt-3 text-sm text-rose-600">{error}</p>}
     </div>
