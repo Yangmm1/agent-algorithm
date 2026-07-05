@@ -12,7 +12,7 @@ import { KnowledgeSidebar } from "../components/layout/KnowledgeSidebar";
 import { ModeToggle, type PageMode } from "../components/mode/ModeToggle";
 import { CheckInPanel } from "../components/progress/CheckInPanel";
 import { ReferencesPanel } from "../components/references/ReferencesPanel";
-import { PlaybackBar } from "../components/playback/PlaybackBar";
+import { VisualizationPanel } from "../components/visualizers/VisualizationPanel";
 import { AgentFlowVisualizer } from "../components/visualizers/AgentFlowVisualizer";
 import { ArrayVisualizer } from "../components/visualizers/ArrayVisualizer";
 import { useDebouncedValue } from "../hooks/useDebouncedValue";
@@ -369,7 +369,7 @@ export function LearnPage() {
       ? "练习：播放条逐步查看"
       : "练习：拖拽柱状图或改代码自动运行"
     : agentMode
-      ? "概念演示：播放条控制进度"
+      ? (algorithm.name_en ?? algorithm.name)
       : needsTarget
         ? "教学：改数组/代码自动执行（数组需升序）"
         : "教学：改数组/代码自动执行";
@@ -395,49 +395,12 @@ export function LearnPage() {
               <ThemeToggle />
               <ModeToggle mode={pageMode} onChange={setPageMode} />
             </div>
-
-            {!isPractice && !agentMode && (
-              <div className="border-t border-slate-100 px-4 py-1 dark:border-zinc-800">
-                <ArrayInputPanel
-                  arrayText={arrayText}
-                  targetText={targetText}
-                  showTarget={needsTarget}
-                  sortedRequired={needsTarget}
-                  showRunButton={false}
-                  compact
-                  onArrayChange={handleArrayTextChange}
-                  onTargetChange={handleTargetTextChange}
-                  onPreset={handlePreset}
-                  loading={loading}
-                  error={error}
-                />
-              </div>
-            )}
           </header>
 
           <div className="flex min-h-0 flex-1 flex-col gap-2 overflow-hidden px-4 py-2">
-            <section className="flex shrink-0 flex-col gap-1.5">
-              <div className="h-[450px] shrink-0 overflow-hidden">
-                {agentMode ? (
-                  <AgentFlowVisualizer step={currentStepData} loading={loading} compact />
-                ) : isPractice ? (
-                  <ArrayVisualizer
-                    step={currentStepData}
-                    liveArray={liveArray}
-                    loading={loading}
-                    draggable
-                    compact
-                    onArrayChange={handleDragArrayChange}
-                  />
-                ) : (
-                  <ArrayVisualizer step={currentStepData} compact />
-                )}
-              </div>
-              <PlaybackBar compact alwaysShow className="shrink-0" />
-            </section>
-
-            <section className="grid h-[350px] shrink-0 grid-cols-1 gap-2 overflow-hidden md:grid-cols-2">
-              <div className="min-h-0 overflow-hidden">
+            {/* 主工作区：代码（左）与可视化（右）平齐 */}
+            <section className="grid min-h-0 flex-[5] grid-cols-1 gap-2 overflow-hidden md:grid-cols-[minmax(0,4fr)_minmax(0,6fr)]">
+              <div className="h-full min-h-0 overflow-hidden">
                 {agentMode ? (
                   <CodePanel algorithm={algorithm} step={currentStepData} compact />
                 ) : (
@@ -452,12 +415,61 @@ export function LearnPage() {
                   />
                 )}
               </div>
-              <div className="min-h-0 overflow-hidden">
-                <ExplanationCard step={currentStepData} summary={summary} compact />
+              <div className="h-full min-h-0 overflow-hidden">
+                <VisualizationPanel
+                  compact
+                  topLeftOverlay={
+                    !isPractice && !agentMode ? (
+                      <ArrayInputPanel
+                        arrayText={arrayText}
+                        targetText={targetText}
+                        showTarget={needsTarget}
+                        sortedRequired={needsTarget}
+                        showRunButton={false}
+                        compact
+                        embedded
+                        onArrayChange={handleArrayTextChange}
+                        onTargetChange={handleTargetTextChange}
+                        onPreset={handlePreset}
+                        loading={loading}
+                        error={error}
+                      />
+                    ) : undefined
+                  }
+                >
+                  {agentMode ? (
+                    <AgentFlowVisualizer
+                      step={currentStepData}
+                      loading={loading}
+                      compact
+                      embedded
+                    />
+                  ) : isPractice ? (
+                    <ArrayVisualizer
+                      step={currentStepData}
+                      liveArray={liveArray}
+                      loading={loading}
+                      draggable
+                      compact
+                      embedded
+                      onArrayChange={handleDragArrayChange}
+                    />
+                  ) : (
+                    <ArrayVisualizer step={currentStepData} compact embedded />
+                  )}
+                </VisualizationPanel>
               </div>
             </section>
 
-            {error && <p className="shrink-0 text-xs text-rose-500 dark:text-rose-400">{error}</p>}
+            <section className="min-h-0 flex-[2] overflow-hidden">
+              <ExplanationCard step={currentStepData} summary={summary} compact />
+            </section>
+
+            {error && (isPractice || agentMode) && (
+              <section className="shrink-0 border-t border-slate-200 pt-2 dark:border-zinc-800">
+                <p className="text-xs text-rose-500 dark:text-rose-400">{error}</p>
+              </section>
+            )}
           </div>
         </div>
 

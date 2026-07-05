@@ -1,10 +1,12 @@
 import { useState, type DragEvent } from "react";
+import { useElementHeight } from "../../hooks/useElementHeight";
 import type { StepEvent } from "../../types";
 import {
   barClasses,
   barWidth,
   CHART_HEIGHT,
   computeBarHeight,
+  compactBarHeightPercent,
   getIndexRole,
   pointerLabel,
 } from "./arrayVisualUtils";
@@ -18,6 +20,8 @@ interface Props {
   expanded?: boolean;
   /** 压缩高度，用于一屏布局 */
   compact?: boolean;
+  /** 嵌入 VisualizationPanel 时去掉外框与内层边框 */
+  embedded?: boolean;
 }
 
 const BAR_TRANSITION = "transition-all duration-300 ease-in-out";
@@ -30,8 +34,16 @@ export function ArrayVisualizer({
   onArrayChange,
   expanded = false,
   compact = false,
+  embedded = false,
 }: Props) {
-  const chartHeight = compact ? 300 : expanded ? 300 : CHART_HEIGHT;
+  const { ref: chartRef, height: chartAreaHeight } = useElementHeight<HTMLDivElement>(compact);
+  /** 柱顶数值、索引等固定占位（compact 下用百分比高度，仅作 fallback） */
+  const BAR_LABEL_OVERHEAD = 28;
+  const chartHeight = compact
+    ? Math.max(64, (chartAreaHeight - BAR_LABEL_OVERHEAD) * 0.92)
+    : expanded
+      ? 300
+      : CHART_HEIGHT;
   const [dragIndex, setDragIndex] = useState<number | null>(null);
   const [overIndex, setOverIndex] = useState<number | null>(null);
 
@@ -45,10 +57,14 @@ export function ArrayVisualizer({
   if (!displayArray || displayArray.length === 0) {
     return (
       <div
-        className={`flex h-full items-center justify-center rounded-xl border border-dashed bg-white text-sm text-slate-600 dark:bg-zinc-900 dark:text-zinc-400 ${
-          draggable
-            ? "border-emerald-300 bg-emerald-50/30 dark:border-emerald-800 dark:bg-emerald-950/30"
-            : "border-slate-300 dark:border-zinc-600"
+        className={`flex h-full items-center justify-center text-sm text-slate-600 dark:text-zinc-400 ${
+          embedded
+            ? ""
+            : `rounded-xl border border-dashed bg-white dark:bg-zinc-900 ${
+                draggable
+                  ? "border-emerald-300 bg-emerald-50/30 dark:border-emerald-800 dark:bg-emerald-950/30"
+                  : "border-slate-300 dark:border-zinc-600"
+              }`
         }`}
       >
         {draggable
@@ -72,12 +88,16 @@ export function ArrayVisualizer({
 
   return (
     <div
-      className={`flex h-full flex-col rounded-xl border bg-white shadow-sm dark:bg-zinc-900 ${
-        compact ? "p-2" : expanded ? "p-4" : "p-6"
-      } ${
-        draggable
-          ? "border-2 border-emerald-200 dark:border-emerald-800"
-          : "border border-slate-200 dark:border-zinc-700"
+      className={`flex h-full flex-col ${
+        embedded
+          ? ""
+          : `rounded-xl border bg-white shadow-sm dark:bg-zinc-900 ${
+              compact ? "p-2" : expanded ? "p-4" : "p-6"
+            } ${
+              draggable
+                ? "border-2 border-emerald-200 dark:border-emerald-800"
+                : "border border-slate-200 dark:border-zinc-700"
+            }`
       }`}
     >
       <div className={`flex flex-wrap items-center gap-1.5 ${compact ? "mb-1 text-[10px]" : "mb-2 gap-2 text-xs"}`}>
@@ -108,14 +128,22 @@ export function ArrayVisualizer({
       </div>
 
       <div
-        className={`relative flex flex-1 items-end justify-center gap-2 rounded-lg border border-slate-200 bg-white px-3 pb-1 pt-4 dark:border-zinc-700 dark:bg-zinc-800 ${
-          compact ? "gap-1.5" : "gap-3"
+        ref={chartRef}
+        className={`relative flex min-h-0 flex-1 justify-center gap-2 pb-1 ${
+          compact ? "items-stretch px-2 pt-1" : "items-end px-3 pt-2"
+        } ${
+          embedded
+            ? ""
+            : `rounded-lg border border-slate-200 bg-white dark:border-zinc-700 dark:bg-zinc-800 ${
+                compact ? "gap-1.5" : "gap-3 px-3"
+              }`
         }`}
-        style={{ minHeight: chartHeight + (compact ? 32 : 48) }}
+        style={compact ? undefined : { minHeight: chartHeight + 48 }}
       >
         {displayArray.map((value, index) => {
           const role = step ? getIndexRole(index, step) : "default";
           const barHeight = computeBarHeight(value, displayArray, chartHeight);
+          const barPercent = compactBarHeightPercent(value, displayArray);
           const label = step ? pointerLabel(index, step) : null;
           const isDragging = dragIndex === index;
           const isOver =
@@ -148,40 +176,64 @@ export function ArrayVisualizer({
               key={index}
               {...columnProps}
               className={`flex flex-col items-center ${BAR_TRANSITION} ${
-                draggable ? "cursor-grab active:cursor-grabbing" : ""
-              } ${isDragging ? "scale-95 opacity-50" : ""} ${
-                isOver ? "scale-105" : ""
-              }`}
+                compact ? "h-full min-h-0" : ""
+              } ${draggable ? "cursor-grab active:cursor-grabbing" : ""} ${
+                isDragging ? "scale-95 opacity-50" : ""
+              } ${isOver ? "scale-105" : ""}`}
               style={{ width: barWidth(displayArray.length) }}
               title={draggable ? "拖拽到其他柱子上交换位置" : `arr[${index}] = ${value}`}
             >
-              {label && (
-                <span className="mb-1 rounded bg-slate-800 px-1.5 py-0.5 text-[10px] font-bold text-white">
+              {label ? (
+                <span className="mb-0.5 shrink-0 rounded bg-slate-800 px-1.5 py-0.5 text-[10px] font-bold text-white">
                   {label}
                 </span>
+              ) : (
+                !compact && <span className="mb-1 h-[18px]" />
               )}
-              {!label && <span className="mb-1 h-[18px]" />}
 
               <div
-                className="flex w-full flex-col items-center justify-end"
-                style={{ height: chartHeight }}
+                className={`flex w-full flex-col items-center ${
+                  compact ? "min-h-0 flex-1 justify-end" : "justify-end"
+                }`}
+                style={compact ? undefined : { height: chartHeight }}
               >
-                <span
-                  className={`mb-1 text-sm font-bold text-slate-800 dark:text-zinc-200 ${BAR_TRANSITION}`}
-                >
-                  {value}
-                </span>
                 <div
-                  className={`w-full rounded-t-md ${BAR_TRANSITION} ${
-                    step
-                      ? barClasses(role, step.action)
-                      : "bg-indigo-400 ring-2 ring-indigo-200 dark:bg-indigo-500 dark:ring-indigo-800"
-                  } ${isOver ? "ring-4 ring-emerald-400" : ""}`}
-                  style={{ height: barHeight }}
-                />
+                  className={`flex w-full flex-col items-center ${
+                    compact ? "min-h-[1.125rem]" : ""
+                  }`}
+                  style={
+                    compact
+                      ? { height: `${barPercent}%` }
+                      : undefined
+                  }
+                >
+                  <span
+                    className={`shrink-0 font-bold text-slate-800 dark:text-zinc-200 ${BAR_TRANSITION} ${
+                      compact ? "mb-0.5 text-xs" : "mb-1 text-sm"
+                    }`}
+                  >
+                    {value}
+                  </span>
+                  <div
+                    className={`w-full rounded-t-md ${BAR_TRANSITION} ${
+                      compact ? "min-h-1 flex-1" : ""
+                    } ${
+                      step
+                        ? barClasses(role, step.action)
+                        : "bg-indigo-400 ring-2 ring-indigo-200 dark:bg-indigo-500 dark:ring-indigo-800"
+                    } ${isOver ? "ring-4 ring-emerald-400" : ""}`}
+                    style={compact ? undefined : { height: barHeight }}
+                  />
+                </div>
               </div>
 
-              <span className="mt-2 text-[11px] font-medium text-slate-500 dark:text-zinc-400">[{index}]</span>
+              <span
+                className={`shrink-0 font-medium text-slate-500 dark:text-zinc-400 ${
+                  compact ? "mt-1 text-[10px]" : "mt-2 text-[11px]"
+                }`}
+              >
+                [{index}]
+              </span>
             </div>
           );
         })}
@@ -209,7 +261,7 @@ export function ArrayVisualizer({
         </span>
       </div>
 
-      {draggable && !expanded && (
+      {draggable && !expanded && !compact && (
         <p className="mt-3 text-xs text-slate-500 dark:text-zinc-400">
           提示：按住柱子拖到另一个位置松开即可交换；播放条单步/自动播放时柱高与颜色会平滑过渡。
         </p>

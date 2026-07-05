@@ -14,9 +14,10 @@ interface Message {
 
 interface Props {
   viz: Record<string, unknown>;
+  compact?: boolean;
 }
 
-export function A2AChatScene({ viz }: Props) {
+export function A2AChatScene({ viz, compact = false }: Props) {
   const agents = (viz.agents as Agent[]) ?? [];
   const message = viz.message as Message | null;
   const env = viz.environment as { label: string; reward: string } | undefined;
@@ -27,9 +28,13 @@ export function A2AChatScene({ viz }: Props) {
   const agentB = agents.find((a) => a.id === "B");
 
   return (
-    <div className="space-y-4">
+    <div className={compact ? "space-y-2 px-0.5 pb-2" : "space-y-4 px-1 pb-1"}>
       {agentCard && (
-        <div className="rounded-xl border border-sky-200 bg-sky-50 px-4 py-3 dark:border-sky-800 dark:bg-sky-950/50">
+        <div
+          className={`rounded-lg border border-sky-200 bg-sky-50 dark:border-sky-800 dark:bg-sky-950/50 ${
+            compact ? "px-3 py-2" : "rounded-xl px-4 py-3"
+          }`}
+        >
           <p className="text-[10px] font-bold uppercase text-sky-600 dark:text-sky-400">Agent Card</p>
           <p className="mt-1 text-sm font-bold text-sky-900 dark:text-sky-200">{agentCard.name}</p>
           <p className="mt-1 font-mono text-[11px] text-sky-800 dark:text-sky-300">
@@ -38,8 +43,8 @@ export function A2AChatScene({ viz }: Props) {
         </div>
       )}
 
-      <div className="flex items-stretch justify-between gap-3">
-        <AgentCard agent={agentA} emoji="🤖" color="sky" />
+      <div className={`flex items-stretch justify-between ${compact ? "gap-2 px-0.5" : "gap-3"}`}>
+        <AgentCard agent={agentA} emoji="🤖" color="sky" compact={compact} />
         <div className="flex flex-1 flex-col items-center justify-center px-2">
           {message ? (
             <div
@@ -62,7 +67,7 @@ export function A2AChatScene({ viz }: Props) {
             <div className="text-center text-sm text-slate-400 dark:text-zinc-500">等待消息...</div>
           )}
         </div>
-        <AgentCard agent={agentB} emoji="🤖" color="violet" />
+        <AgentCard agent={agentB} emoji="🤖" color="violet" compact={compact} />
       </div>
 
       {payload && (
@@ -90,10 +95,12 @@ function AgentCard({
   agent,
   emoji,
   color,
+  compact = false,
 }: {
   agent?: Agent;
   emoji: string;
   color: "sky" | "violet";
+  compact?: boolean;
 }) {
   if (!agent) return null;
   const active = agent.active;
@@ -105,9 +112,13 @@ function AgentCard({
 
   return (
     <div
-      className={`flex w-36 flex-col items-center rounded-2xl border-2 px-3 py-4 text-center transition-all ${
+      className={`flex flex-col items-center rounded-2xl border-2 text-center transition-all ${
+        compact ? "w-28 shrink-0 px-2 py-3" : "w-36 px-3 py-4"
+      } ${
         active
-          ? `${ring} ${bg} scale-105 shadow-md ring-2`
+          ? compact
+            ? `${ring} ${bg} shadow-sm ring-2`
+            : `${ring} ${bg} scale-105 shadow-md ring-2`
           : "border-slate-200 bg-white opacity-60 dark:border-zinc-700 dark:bg-zinc-900"
       }`}
     >

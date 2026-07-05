@@ -13,6 +13,8 @@ interface Props {
   presets?: { label: string; array: number[]; target?: number }[];
   sortedRequired?: boolean;
   compact?: boolean;
+  /** 嵌入可视化面板左上角 */
+  embedded?: boolean;
 }
 
 const SORTING_PRESETS: { label: string; array: number[]; target?: number }[] = [
@@ -48,6 +50,7 @@ export function ArrayInputPanel({
   presets,
   sortedRequired = false,
   compact = false,
+  embedded = false,
 }: Props) {
   const activePresets = presets ?? (showTarget ? BINARY_SEARCH_PRESETS : SORTING_PRESETS);
   let sortedWarning: string | null = null;
@@ -64,7 +67,13 @@ export function ArrayInputPanel({
 
   if (compact) {
     return (
-      <div className="flex flex-wrap items-center gap-2 text-xs text-slate-800 dark:text-zinc-200">
+      <div
+        className={`flex flex-wrap items-center gap-2 text-xs text-slate-800 dark:text-zinc-200 ${
+          embedded
+            ? "rounded-md bg-white/95 px-1 py-0.5 shadow-sm backdrop-blur-sm dark:bg-zinc-900/95"
+            : ""
+        }`}
+      >
         <label className="flex items-center gap-1.5">
           <span className="shrink-0 text-slate-500 dark:text-zinc-400">数组</span>
           <input

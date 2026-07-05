@@ -4,6 +4,9 @@ import { oneDark } from "react-syntax-highlighter/dist/esm/styles/prism";
 import { oneLight } from "react-syntax-highlighter/dist/esm/styles/prism";
 import { useThemeStore } from "../../stores/themeStore";
 import type { AlgorithmMeta, StepEvent } from "../../types";
+import { resolveActiveCodeLine } from "./codeHighlightUtils";
+import { CodeScrollContainer } from "./CodeScrollContainer";
+import { withoutCodeBackground } from "./syntaxStyleUtils";
 
 interface Props {
   algorithm: AlgorithmMeta;
@@ -15,27 +18,15 @@ interface Props {
   compact?: boolean;
 }
 
-function highlightLine(
-  step: StepEvent | null,
-  lineMap: Record<string, number>,
-): number | undefined {
-  if (!step) return undefined;
-  const fromTrace = step.meta?.code_line;
-  if (typeof fromTrace === "number") {
-    return fromTrace;
-  }
-  return lineMap[step.action] ?? lineMap.compare ?? lineMap.pointer;
-}
-
 const CODE_FONT_COMPACT: CSSProperties = {
-  fontSize: "0.7rem",
-  lineHeight: "1.45",
+  fontSize: "0.8rem",
+  lineHeight: "1.5",
   padding: "6px 8px",
   fontFamily: "ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace",
 };
 
 const CODE_FONT: CSSProperties = {
-  fontSize: "0.8rem",
+  fontSize: "0.875rem",
   lineHeight: "1.55",
   padding: "10px 12px",
   fontFamily: "ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace",
@@ -51,25 +42,28 @@ export function EditableCodePanel({
   compact = false,
 }: Props) {
   const [activeLine, setActiveLine] = useState<number | undefined>();
+  const [contentHeight, setContentHeight] = useState(0);
+  const contentRef = useRef<HTMLDivElement>(null);
   const highlightRef = useRef<HTMLDivElement>(null);
   const textareaRef = useRef<HTMLTextAreaElement>(null);
   const isTeach = mode === "teach";
   const isDark = useThemeStore((s) => s.theme) === "dark";
-  const syntaxStyle = isDark ? oneDark : oneLight;
+  const syntaxStyle = withoutCodeBackground(isDark ? oneDark : oneLight);
   const activeLineBg = isDark ? "#422006" : "#fef3c7";
 
   useEffect(() => {
-    setActiveLine(highlightLine(step, algorithm.code_line_map));
-  }, [step, algorithm.code_line_map]);
+    setActiveLine(resolveActiveCodeLine(step, algorithm.code_line_map, code));
+  }, [step, algorithm.code_line_map, code]);
 
-  const syncScroll = () => {
-    const ta = textareaRef.current;
+  useEffect(() => {
     const hl = highlightRef.current;
-    if (ta && hl) {
-      hl.scrollTop = ta.scrollTop;
-      hl.scrollLeft = ta.scrollLeft;
-    }
-  };
+    if (!hl) return;
+    const update = () => setContentHeight(hl.offsetHeight);
+    update();
+    const ro = new ResizeObserver(update);
+    ro.observe(hl);
+    return () => ro.disconnect();
+  }, [code, compact, isDark]);
 
   const borderAccent = isTeach
     ? "border-indigo-200 dark:border-indigo-800"
@@ -98,54 +92,56 @@ export function EditableCodePanel({
         )}
       </div>
 
-      <div className="relative min-h-0 flex-1 overflow-hidden rounded-lg border border-slate-200 bg-white dark:border-zinc-700 dark:bg-zinc-950">
-        <div
-          ref={highlightRef}
-          className="pointer-events-none absolute inset-0 overflow-auto"
-          aria-hidden
-        >
-          <SyntaxHighlighter
-            language="python"
-            style={syntaxStyle}
-            customStyle={{
-              margin: 0,
-              background: "transparent",
+      <CodeScrollContainer
+        contentRef={contentRef}
+        viewportClassName="[&_pre]:!bg-transparent [&_code]:!bg-transparent"
+      >
+        <div className="relative min-w-max">
+          <div ref={highlightRef} className="pointer-events-none" aria-hidden>
+            <SyntaxHighlighter
+              language="python"
+              style={syntaxStyle}
+              customStyle={{
+                margin: 0,
+                background: "transparent",
+                ...codeFont,
+              }}
+              wrapLines
+              wrapLongLines={false}
+              showLineNumbers
+              lineNumberStyle={{
+                minWidth: "2em",
+                paddingRight: "0.75em",
+                color: isDark ? "#71717a" : "#94a3b8",
+              }}
+              lineProps={(lineNumber) => {
+                const isActive = activeLine === lineNumber;
+                return {
+                  style: {
+                    display: "block",
+                    backgroundColor: isActive ? activeLineBg : "transparent",
+                  },
+                };
+              }}
+            >
+              {code.endsWith("\n") ? code : `${code}\n`}
+            </SyntaxHighlighter>
+          </div>
+          <textarea
+            ref={textareaRef}
+            value={code}
+            onChange={(e) => onChange(e.target.value)}
+            spellCheck={false}
+            className="absolute left-0 top-0 block w-full resize-none overflow-hidden bg-transparent font-mono text-transparent caret-slate-800 selection:bg-indigo-200/40 focus:outline-none dark:caret-zinc-100 dark:selection:bg-indigo-900/50"
+            style={{
               ...codeFont,
+              paddingLeft: compact ? "2.875rem" : "3.375rem",
+              height: contentHeight > 0 ? contentHeight : "100%",
+              minWidth: "100%",
             }}
-            wrapLongLines
-            showLineNumbers
-            lineNumberStyle={{
-              minWidth: "2em",
-              paddingRight: "0.75em",
-              color: isDark ? "#71717a" : "#94a3b8",
-            }}
-            wrapLines
-            lineProps={(lineNumber) => {
-              const isActive = activeLine === lineNumber;
-              return {
-                style: {
-                  display: "block",
-                  backgroundColor: isActive ? activeLineBg : "transparent",
-                },
-              };
-            }}
-          >
-            {code.endsWith("\n") ? code : `${code}\n`}
-          </SyntaxHighlighter>
+          />
         </div>
-        <textarea
-          ref={textareaRef}
-          value={code}
-          onChange={(e) => onChange(e.target.value)}
-          onScroll={syncScroll}
-          spellCheck={false}
-          className="absolute inset-0 resize-none overflow-auto bg-transparent font-mono text-transparent caret-slate-800 selection:bg-indigo-200/40 focus:outline-none dark:caret-zinc-100 dark:selection:bg-indigo-900/50"
-          style={{
-            ...codeFont,
-            paddingLeft: compact ? "2.75rem" : "3.25rem",
-          }}
-        />
-      </div>
+      </CodeScrollContainer>
 
       {parseError && (
         <p

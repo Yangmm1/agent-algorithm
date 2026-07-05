@@ -28,6 +28,21 @@ export function computeBarHeight(
   return Math.max(linear, MIN_BAR_HEIGHT);
 }
 
+/** compact 布局：柱高占柱轨区域的百分比（最大约 92%） */
+export function compactBarHeightPercent(value: number, values: number[]): number {
+  if (values.length === 0) return 4;
+
+  const magnitudes = values.map((v) => Math.abs(v));
+  const max = Math.max(...magnitudes, 1);
+  const min = Math.min(...magnitudes);
+  const mag = Math.abs(value);
+
+  if (mag === 0) return 2;
+  if (max === min) return 58;
+
+  return Math.max((mag / max) * 92, 5);
+}
+
 export function computeBarHeights(
   values: number[],
   chartHeight = CHART_HEIGHT,

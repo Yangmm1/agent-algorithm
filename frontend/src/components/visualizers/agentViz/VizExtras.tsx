@@ -2,21 +2,47 @@ interface Props {
   formula?: string;
   dataFlow?: string[];
   compare?: { left: string; right: string; leftLabel?: string; rightLabel?: string };
+  /** 嵌在步骤说明区：扁平样式 */
+  embedded?: boolean;
+  /** 嵌在可视化组件内：保留原有边框与配色 */
+  inViz?: boolean;
 }
 
-export function VizExtras({ formula, dataFlow, compare }: Props) {
+export function VizExtras({ formula, dataFlow, compare, embedded = false, inViz = false }: Props) {
   if (!formula && !dataFlow?.length && !compare) return null;
 
+  const useVizStyle = inViz || (!embedded && !inViz);
+
   return (
-    <div className="mt-4 space-y-3 border-t border-slate-200 pt-3 dark:border-zinc-700">
+    <div
+      className={
+        inViz
+          ? "mt-2 space-y-2 border-t border-slate-200 pt-2 dark:border-zinc-700"
+          : embedded
+            ? "space-y-2"
+            : "mt-4 space-y-3 border-t border-slate-200 pt-3 dark:border-zinc-700"
+      }
+    >
       {formula && (
-        <div className="rounded-lg border border-indigo-200 bg-indigo-50 px-3 py-2 text-center font-mono text-[11px] leading-relaxed text-indigo-900 dark:border-indigo-800 dark:bg-indigo-950/50 dark:text-indigo-200">
+        <div
+          className={
+            useVizStyle
+              ? "rounded-lg border border-indigo-200 bg-indigo-50 px-3 py-2 text-center font-mono text-[11px] leading-relaxed text-indigo-900 dark:border-indigo-800 dark:bg-indigo-950/50 dark:text-indigo-200"
+              : "text-center font-mono text-[11px] leading-relaxed text-indigo-900 dark:text-indigo-200"
+          }
+        >
           {formula}
         </div>
       )}
 
       {dataFlow && dataFlow.length > 0 && (
-        <div className="rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 dark:border-zinc-700 dark:bg-zinc-800/80">
+        <div
+          className={
+            useVizStyle
+              ? "rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 dark:border-zinc-700 dark:bg-zinc-800/80"
+              : ""
+          }
+        >
           <p className="mb-2 text-[10px] font-bold uppercase text-slate-500 dark:text-zinc-400">
             数据流转
           </p>

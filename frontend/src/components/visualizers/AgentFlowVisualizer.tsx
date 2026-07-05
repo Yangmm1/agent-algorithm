@@ -8,12 +8,12 @@ import { PreferenceScene } from "./agentViz/PreferenceScene";
 import { RLTriangleScene } from "./agentViz/RLTriangleScene";
 import { parseFlowData } from "./agentViz/types";
 import { VizExtras } from "./agentViz/VizExtras";
-function SceneRouter({ viz }: { viz: Record<string, unknown> }) {
+function SceneRouter({ viz, compact = false }: { viz: Record<string, unknown>; compact?: boolean }) {
   const type = String(viz.type ?? "");
 
   switch (type) {
     case "a2a_chat":
-      return <A2AChatScene viz={viz} />;
+      return <A2AChatScene viz={viz} compact={compact} />;
     case "multi_agent_rl":
       return <MultiAgentRLScene viz={viz} />;
     case "rl_triangle":
@@ -39,16 +39,24 @@ export function AgentFlowVisualizer({
   step,
   loading = false,
   compact = false,
+  embedded = false,
 }: {
   step: StepEvent | null;
   loading?: boolean;
   compact?: boolean;
+  embedded?: boolean;
 }) {
   const flow = parseFlowData(step);
 
   if (!flow?.viz?.type) {
     return (
-      <div className="flex h-full items-center justify-center rounded-xl border border-dashed border-slate-300 bg-white text-sm text-slate-500 dark:border-zinc-600 dark:bg-zinc-900 dark:text-zinc-400">
+      <div
+        className={`flex h-full items-center justify-center text-sm text-slate-500 dark:text-zinc-400 ${
+          embedded
+            ? ""
+            : "rounded-xl border border-dashed border-slate-300 bg-white dark:border-zinc-600 dark:bg-zinc-900"
+        }`}
+      >
         {loading ? "正在加载演示..." : "演示准备中..."}
       </div>
     );
@@ -58,11 +66,17 @@ export function AgentFlowVisualizer({
 
   return (
     <div
-      className={`flex h-full flex-col overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm dark:border-zinc-700 dark:bg-zinc-900 ${
-        compact ? "p-2" : "p-5"
+      className={`flex min-h-0 flex-col ${
+        embedded ? "h-auto min-h-full" : "h-full overflow-hidden"
+      } ${
+        embedded
+          ? ""
+          : `rounded-xl border border-slate-200 bg-white shadow-sm dark:border-zinc-700 dark:bg-zinc-900 ${
+              compact ? "p-2" : "p-5"
+            }`
       }`}
     >
-      <div className={`flex shrink-0 flex-wrap items-center gap-2 ${compact ? "mb-1" : "mb-4"}`}>
+      <div className={`flex shrink-0 flex-wrap items-center gap-2 ${compact ? "mb-1.5" : "mb-3"}`}>
         {flow.panel && (
           <span className="rounded-full bg-indigo-600 px-3 py-1 text-xs font-bold text-white">
             {flow.panel}
@@ -73,9 +87,12 @@ export function AgentFlowVisualizer({
         )}
       </div>
 
-      <div className={`min-h-0 flex-1 overflow-auto rounded-xl border border-slate-200 bg-white dark:border-zinc-700 dark:bg-zinc-800 ${compact ? "p-2" : "p-4"}`}>
-        <SceneRouter viz={viz} />
+      <div
+        className={`min-h-0 flex-1 ${embedded ? "px-0.5 pb-1" : ""} ${!embedded && (compact ? "overflow-y-auto p-2" : "overflow-auto p-4")}`}
+      >
+        <SceneRouter viz={viz} compact={compact || embedded} />
         <VizExtras
+          inViz={embedded || compact}
           formula={viz.formula as string | undefined}
           dataFlow={viz.data_flow as string[] | undefined}
           compare={
@@ -87,7 +104,11 @@ export function AgentFlowVisualizer({
       </div>
 
       {flow.metrics && Object.keys(flow.metrics).length > 0 && (
-        <div className="mt-4 flex shrink-0 flex-wrap gap-2 border-t border-slate-200 pt-3 dark:border-zinc-700">
+        <div
+          className={`flex shrink-0 flex-wrap gap-2 border-t border-slate-200 dark:border-zinc-700 ${
+            compact ? "mt-1 gap-1 pt-1" : "mt-4 gap-2 pt-3"
+          }`}
+        >
           {Object.entries(flow.metrics).map(([key, value]) => (
             <span
               key={key}

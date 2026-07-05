@@ -3,7 +3,9 @@ import { Link } from "react-router-dom";
 import { fetchAlgorithms } from "../../api/client";
 import { LearningProgressSummary } from "../progress/LearningProgressSummary";
 import { useLearningProgressStore } from "../../stores/learningProgressStore";
+import { useSidebarStore } from "../../stores/sidebarStore";
 import type { AlgorithmMeta } from "../../types";
+import { SidebarToggle } from "./SidebarToggle";
 
 interface KnowledgeSidebarProps {
   activeAlgorithmId?: string;
@@ -19,6 +21,8 @@ export function KnowledgeSidebar({
   const [algorithms, setAlgorithms] = useState<AlgorithmMeta[]>([]);
   const [expandedChapter, setExpandedChapter] = useState<string | null>(selectedChapter ?? null);
   const completions = useLearningProgressStore((s) => s.completions);
+  const collapsed = useSidebarStore((s) => s.collapsed);
+  const toggleSidebar = useSidebarStore((s) => s.toggle);
 
   useEffect(() => {
     fetchAlgorithms()
@@ -68,16 +72,29 @@ export function KnowledgeSidebar({
   };
 
   return (
-    <aside className="sticky top-0 flex h-screen w-56 shrink-0 flex-col border-r border-slate-200 bg-white dark:border-zinc-800 dark:bg-zinc-900 lg:w-60">
-      <div className="shrink-0 border-b border-slate-100 px-3 py-3 dark:border-zinc-800">
-        <Link to="/" className="block">
-          <h2 className="text-base font-semibold text-slate-800 hover:text-indigo-700 dark:text-zinc-100 dark:hover:text-indigo-400">
-            知识框架
-          </h2>
-        </Link>
+    <aside
+      className={`sticky top-0 flex h-screen shrink-0 flex-col border-r border-slate-200 bg-white transition-[width] duration-200 ease-in-out dark:border-zinc-800 dark:bg-zinc-900 ${
+        collapsed ? "w-11" : "w-56 lg:w-60"
+      }`}
+    >
+      <div
+        className={`flex shrink-0 items-center border-b border-slate-100 dark:border-zinc-800 ${
+          collapsed ? "justify-center px-1 py-2" : "justify-between gap-2 px-3 py-3"
+        }`}
+      >
+        {!collapsed && (
+          <Link to="/" className="min-w-0 flex-1">
+            <h2 className="truncate text-base font-semibold text-slate-800 hover:text-indigo-700 dark:text-zinc-100 dark:hover:text-indigo-400">
+              知识框架
+            </h2>
+          </Link>
+        )}
+        <SidebarToggle collapsed={collapsed} onClick={toggleSidebar} />
       </div>
 
-      <nav className="min-h-0 flex-1 overflow-y-auto px-2 py-2">
+      {!collapsed && (
+        <>
+          <nav className="min-h-0 flex-1 overflow-y-auto px-2 py-2">
         {grouped.map(([chapter, items]) => {
           const done = items.filter((a) => completions[a.id]).length;
           const expanded = expandedChapter === chapter;
@@ -137,17 +154,19 @@ export function KnowledgeSidebar({
             </div>
           );
         })}
-      </nav>
+          </nav>
 
-      <div className="shrink-0 border-t border-slate-100 p-2 dark:border-zinc-800">
-        <LearningProgressSummary
-          totalAlgorithms={algorithms.length}
-          variant="sidebar"
-          currentChapter={progressChapter ?? undefined}
-          chapterDone={chapterProgress.done}
-          chapterTotal={chapterProgress.total}
-        />
-      </div>
+          <div className="shrink-0 border-t border-slate-100 p-2 dark:border-zinc-800">
+            <LearningProgressSummary
+              totalAlgorithms={algorithms.length}
+              variant="sidebar"
+              currentChapter={progressChapter ?? undefined}
+              chapterDone={chapterProgress.done}
+              chapterTotal={chapterProgress.total}
+            />
+          </div>
+        </>
+      )}
     </aside>
   );
 }

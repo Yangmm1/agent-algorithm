@@ -1,8 +1,12 @@
+import { useRef } from "react";
 import { Prism as SyntaxHighlighter } from "react-syntax-highlighter";
 import { oneDark } from "react-syntax-highlighter/dist/esm/styles/prism";
 import { oneLight } from "react-syntax-highlighter/dist/esm/styles/prism";
 import { useThemeStore } from "../../stores/themeStore";
 import type { AlgorithmMeta, StepEvent } from "../../types";
+import { resolveActiveCodeLine } from "./codeHighlightUtils";
+import { CodeScrollContainer } from "./CodeScrollContainer";
+import { withoutCodeBackground } from "./syntaxStyleUtils";
 
 interface Props {
   algorithm: AlgorithmMeta;
@@ -10,20 +14,13 @@ interface Props {
   compact?: boolean;
 }
 
-function highlightLine(step: StepEvent | null, lineMap: Record<string, number>): number | undefined {
-  if (!step) return undefined;
-  const flow = step.meta?.flow as { code_line?: number } | undefined;
-  if (typeof flow?.code_line === "number") return flow.code_line;
-  return lineMap[step.action] ?? lineMap.compare ?? lineMap.pointer;
-}
-
 export function CodePanel({ algorithm, step, compact = false }: Props) {
-  const activeLine = highlightLine(step, algorithm.code_line_map);
+  const contentRef = useRef<HTMLDivElement>(null);
+  const activeLine = resolveActiveCodeLine(step, algorithm.code_line_map);
   const lines = algorithm.code_python.split("\n");
   const isDark = useThemeStore((s) => s.theme) === "dark";
-  const syntaxStyle = isDark ? oneDark : oneLight;
+  const syntaxStyle = withoutCodeBackground(isDark ? oneDark : oneLight);
   const activeLineBg = isDark ? "#422006" : "#fef3c7";
-  const codeBg = isDark ? "#09090b" : "#ffffff";
 
   return (
     <div
@@ -36,13 +33,21 @@ export function CodePanel({ algorithm, step, compact = false }: Props) {
       >
         Python 参考实现
       </h3>
-      <div className="min-h-0 flex-1 overflow-auto rounded-lg border border-slate-200 dark:border-zinc-700">
+      <CodeScrollContainer
+        contentRef={contentRef}
+        viewportClassName="[&_pre]:!bg-transparent [&_code]:!bg-transparent"
+      >
         <SyntaxHighlighter
           language="python"
           style={syntaxStyle}
-          customStyle={{ margin: 0, fontSize: compact ? "0.7rem" : "0.85rem", background: codeBg }}
+          customStyle={{
+            margin: 0,
+            fontSize: compact ? "0.8rem" : "0.9rem",
+            background: "transparent",
+          }}
           showLineNumbers
           wrapLines
+          wrapLongLines={false}
           lineProps={(lineNumber) => {
             const isActive = activeLine === lineNumber;
             return {
@@ -55,7 +60,7 @@ export function CodePanel({ algorithm, step, compact = false }: Props) {
         >
           {lines.join("\n")}
         </SyntaxHighlighter>
-      </div>
+      </CodeScrollContainer>
     </div>
   );
 }
