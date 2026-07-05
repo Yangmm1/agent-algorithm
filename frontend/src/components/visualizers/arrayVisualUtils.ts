@@ -60,20 +60,21 @@ export function getIndexRole(index: number, step: StepEvent): IndexRole {
 }
 
 export function barClasses(role: IndexRole, action: StepEvent["action"]): string {
-  if (role === "excluded") return "bg-slate-200 opacity-40";
-  if (role === "mid") return "bg-amber-400 ring-4 ring-amber-200";
-  if (role === "left") return "bg-sky-400 ring-2 ring-sky-200";
-  if (role === "right") return "bg-violet-400 ring-2 ring-violet-200";
-  if (role === "in-range") return "bg-sky-200";
+  if (role === "excluded") return "bg-slate-200 opacity-40 dark:bg-zinc-600 dark:opacity-50";
+  if (role === "mid") return "bg-amber-400 ring-4 ring-amber-200 dark:ring-amber-800";
+  if (role === "left") return "bg-sky-400 ring-2 ring-sky-200 dark:ring-sky-800";
+  if (role === "right") return "bg-violet-400 ring-2 ring-violet-200 dark:ring-violet-800";
+  if (role === "in-range") return "bg-sky-200 dark:bg-sky-700";
 
   if (role === "active") {
-    if (action === "swap") return "bg-rose-500 ring-4 ring-rose-200";
-    if (action === "compare") return "bg-amber-400 ring-4 ring-amber-200";
-    if (action === "done" || action === "highlight") return "bg-emerald-500 ring-4 ring-emerald-200";
-    return "bg-sky-500 ring-4 ring-sky-200";
+    if (action === "swap") return "bg-rose-500 ring-4 ring-rose-200 dark:ring-rose-900";
+    if (action === "compare") return "bg-amber-400 ring-4 ring-amber-200 dark:ring-amber-800";
+    if (action === "done" || action === "highlight")
+      return "bg-emerald-500 ring-4 ring-emerald-200 dark:ring-emerald-900";
+    return "bg-sky-500 ring-4 ring-sky-200 dark:ring-sky-900";
   }
 
-  return "bg-indigo-400";
+  return "bg-indigo-400 dark:bg-indigo-500";
 }
 
 export function pointerLabel(index: number, step: StepEvent): string | null {

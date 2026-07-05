@@ -12,6 +12,7 @@ interface Props {
   showRunButton?: boolean;
   presets?: { label: string; array: number[]; target?: number }[];
   sortedRequired?: boolean;
+  compact?: boolean;
 }
 
 const SORTING_PRESETS: { label: string; array: number[]; target?: number }[] = [
@@ -46,6 +47,7 @@ export function ArrayInputPanel({
   showRunButton = true,
   presets,
   sortedRequired = false,
+  compact = false,
 }: Props) {
   const activePresets = presets ?? (showTarget ? BINARY_SEARCH_PRESETS : SORTING_PRESETS);
   let sortedWarning: string | null = null;
@@ -58,6 +60,53 @@ export function ArrayInputPanel({
     } catch {
       // 等用户输入合法数组
     }
+  }
+
+  if (compact) {
+    return (
+      <div className="flex flex-wrap items-center gap-2 text-xs text-slate-800 dark:text-zinc-200">
+        <label className="flex items-center gap-1.5">
+          <span className="shrink-0 text-slate-500 dark:text-zinc-400">数组</span>
+          <input
+            value={arrayText}
+            onChange={(e) => onArrayChange(e.target.value)}
+            className="w-36 rounded border border-slate-200 bg-white px-2 py-1 font-mono text-slate-900 dark:border-zinc-600 dark:bg-zinc-800 dark:text-zinc-100"
+            placeholder={showTarget ? "1,2,5,8,9" : "5,2,8,1,9"}
+          />
+        </label>
+
+        {showTarget && (
+          <label className="flex items-center gap-1.5">
+            <span className="shrink-0 text-slate-500 dark:text-zinc-400">目标</span>
+            <input
+              value={targetText}
+              onChange={(e) => onTargetChange?.(e.target.value)}
+              className="w-14 rounded border border-slate-200 bg-white px-2 py-1 font-mono dark:border-zinc-600 dark:bg-zinc-800 dark:text-zinc-100"
+            />
+          </label>
+        )}
+
+        <div className="flex flex-wrap gap-1">
+          {activePresets.map((preset) => (
+            <button
+              key={preset.label}
+              type="button"
+              onClick={() => onPreset(preset.array, preset.target)}
+              className="rounded-full border border-slate-200 px-2 py-0.5 text-slate-700 hover:bg-slate-100 dark:border-zinc-600 dark:text-zinc-300 dark:hover:bg-zinc-800"
+            >
+              {preset.label}
+            </button>
+          ))}
+        </div>
+
+        {sortedRequired && sortedWarning && (
+          <span className="text-amber-700 dark:text-amber-400" title={sortedWarning}>
+            ⚠ 需升序
+          </span>
+        )}
+        {error && <span className="text-rose-600 dark:text-rose-400">{error}</span>}
+      </div>
+    );
   }
 
   return (

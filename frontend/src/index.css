@@ -2,6 +2,19 @@
 @tailwind components;
 @tailwind utilities;
 
+html {
+  @apply bg-white text-slate-900 transition-colors duration-200;
+}
+
 body {
-  @apply bg-slate-50 text-slate-900;
+  @apply min-h-screen bg-white text-slate-900 transition-colors duration-200;
+}
+
+.dark {
+  color-scheme: dark;
+}
+
+.dark html,
+.dark body {
+  @apply bg-black text-zinc-100;
 }

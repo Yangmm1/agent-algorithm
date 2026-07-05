@@ -1,10 +1,13 @@
 import { Prism as SyntaxHighlighter } from "react-syntax-highlighter";
+import { oneDark } from "react-syntax-highlighter/dist/esm/styles/prism";
 import { oneLight } from "react-syntax-highlighter/dist/esm/styles/prism";
+import { useThemeStore } from "../../stores/themeStore";
 import type { AlgorithmMeta, StepEvent } from "../../types";
 
 interface Props {
   algorithm: AlgorithmMeta;
   step: StepEvent | null;
+  compact?: boolean;
 }
 
 function highlightLine(step: StepEvent | null, lineMap: Record<string, number>): number | undefined {
@@ -14,18 +17,30 @@ function highlightLine(step: StepEvent | null, lineMap: Record<string, number>):
   return lineMap[step.action] ?? lineMap.compare ?? lineMap.pointer;
 }
 
-export function CodePanel({ algorithm, step }: Props) {
+export function CodePanel({ algorithm, step, compact = false }: Props) {
   const activeLine = highlightLine(step, algorithm.code_line_map);
   const lines = algorithm.code_python.split("\n");
+  const isDark = useThemeStore((s) => s.theme) === "dark";
+  const syntaxStyle = isDark ? oneDark : oneLight;
+  const activeLineBg = isDark ? "#422006" : "#fef3c7";
+  const codeBg = isDark ? "#09090b" : "#ffffff";
 
   return (
-    <div className="flex h-full flex-col rounded-xl border border-slate-200 bg-white p-4 shadow-sm">
-      <h3 className="mb-3 shrink-0 text-sm font-semibold text-slate-700">Python 参考实现</h3>
-      <div className="min-h-0 flex-1 overflow-auto rounded-lg border">
+    <div
+      className={`flex h-full min-h-0 flex-col rounded-xl border border-slate-200 bg-white shadow-sm dark:border-zinc-700 dark:bg-zinc-900 ${
+        compact ? "p-2" : "p-4"
+      }`}
+    >
+      <h3
+        className={`shrink-0 font-semibold text-slate-700 dark:text-zinc-200 ${compact ? "mb-1 text-xs" : "mb-3 text-sm"}`}
+      >
+        Python 参考实现
+      </h3>
+      <div className="min-h-0 flex-1 overflow-auto rounded-lg border border-slate-200 dark:border-zinc-700">
         <SyntaxHighlighter
           language="python"
-          style={oneLight}
-          customStyle={{ margin: 0, fontSize: "0.85rem", background: "#fafafa" }}
+          style={syntaxStyle}
+          customStyle={{ margin: 0, fontSize: compact ? "0.7rem" : "0.85rem", background: codeBg }}
           showLineNumbers
           wrapLines
           lineProps={(lineNumber) => {
@@ -33,7 +48,7 @@ export function CodePanel({ algorithm, step }: Props) {
             return {
               style: {
                 display: "block",
-                backgroundColor: isActive ? "#fef3c7" : "transparent",
+                backgroundColor: isActive ? activeLineBg : "transparent",
               },
             };
           }}

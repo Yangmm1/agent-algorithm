@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { Link, useParams } from "react-router-dom";
+import { useParams } from "react-router-dom";
 import { runAlgorithm, fetchAlgorithm, fetchAlgorithms } from "../api/client";
 import { EditableCodePanel } from "../components/code/EditableCodePanel";
 import { CodePanel } from "../components/code/CodePanel";
@@ -8,6 +8,7 @@ import {
   ArrayInputPanel,
   parseArrayText,
 } from "../components/input/ArrayInputPanel";
+import { KnowledgeSidebar } from "../components/layout/KnowledgeSidebar";
 import { ModeToggle, type PageMode } from "../components/mode/ModeToggle";
 import { CheckInPanel } from "../components/progress/CheckInPanel";
 import { ReferencesPanel } from "../components/references/ReferencesPanel";
@@ -15,7 +16,7 @@ import { PlaybackBar } from "../components/playback/PlaybackBar";
 import { AgentFlowVisualizer } from "../components/visualizers/AgentFlowVisualizer";
 import { ArrayVisualizer } from "../components/visualizers/ArrayVisualizer";
 import { useDebouncedValue } from "../hooks/useDebouncedValue";
-import { useLearningProgressStore } from "../stores/learningProgressStore";
+import { ThemeToggle } from "../components/theme/ThemeToggle";
 import { usePlaybackStore } from "../stores/playbackStore";
 import type { AlgorithmMeta } from "../types";
 import {
@@ -43,7 +44,6 @@ export function LearnPage() {
   const [error, setError] = useState<string | null>(null);
   const [allAlgorithmIds, setAllAlgorithmIds] = useState<string[]>([]);
   const [chapterAlgorithmIds, setChapterAlgorithmIds] = useState<string[]>([]);
-  const isCheckedIn = useLearningProgressStore((s) => s.isCheckedIn);
 
   const skipCodeRunRef = useRef(false);
   const skipArraySyncRef = useRef(false);
@@ -344,15 +344,18 @@ export function LearnPage() {
 
   if (!algorithm) {
     return (
-      <div className="mx-auto max-w-6xl px-4 py-10">
-        {error ? (
-          <div className="rounded-lg border border-rose-200 bg-rose-50 p-4 text-rose-700">
-            <p className="font-medium">加载失败</p>
-            <p className="mt-1 text-sm">{error}</p>
-          </div>
-        ) : (
-          <p className="text-slate-600">正在加载算法...</p>
-        )}
+      <div className="flex min-h-screen bg-white dark:bg-black">
+        <KnowledgeSidebar activeAlgorithmId={id} />
+        <div className="flex min-w-0 flex-1 items-center justify-center px-4 py-10">
+          {error ? (
+            <div className="rounded-lg border border-rose-200 bg-rose-50 p-4 text-rose-700 dark:border-rose-900 dark:bg-rose-950/50 dark:text-rose-300">
+              <p className="font-medium">加载失败</p>
+              <p className="mt-1 text-sm">{error}</p>
+            </div>
+          ) : (
+            <p className="text-slate-600 dark:text-zinc-400">正在加载算法...</p>
+          )}
+        </div>
       </div>
     );
   }
@@ -360,130 +363,124 @@ export function LearnPage() {
   const currentStepData = steps[currentStep] ?? null;
   const isPractice = pageMode === "practice";
   const reachedEnd = steps.length > 0 && currentStep >= steps.length - 1;
-  const alreadyCheckedIn = isCheckedIn(algorithm.id);
+
+  const modeHint = isPractice
+    ? agentMode
+      ? "练习：播放条逐步查看"
+      : "练习：拖拽柱状图或改代码自动运行"
+    : agentMode
+      ? "概念演示：播放条控制进度"
+      : needsTarget
+        ? "教学：改数组/代码自动执行（数组需升序）"
+        : "教学：改数组/代码自动执行";
 
   return (
-    <div className="mx-auto max-w-6xl space-y-4 px-4 py-8">
-      <div className="flex flex-wrap items-start justify-between gap-4">
-        <div>
-          <Link to="/" className="text-sm text-indigo-600 hover:underline">
-            ← 返回列表
-          </Link>
-          <h1 className="mt-1 text-2xl font-bold">{algorithm.name}</h1>
-          {algorithm.name_en && (
-            <p className="text-xs text-slate-500">{algorithm.name_en}</p>
-          )}
-          <p className="text-sm text-slate-600">
-            {algorithm.chapter} · {algorithm.time_complexity} · {algorithm.space_complexity}
-          </p>
-        </div>
-        <ModeToggle mode={pageMode} onChange={setPageMode} />
-      </div>
+    <div className="flex min-h-screen bg-white dark:bg-black">
+      <KnowledgeSidebar activeAlgorithmId={algorithm.id} />
 
-      {isPractice && (
-        <div className="rounded-lg border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-900">
-          <strong>练习模式：</strong>
-          {agentMode
-            ? "概念演示自动加载，可用下方播放条逐步查看；参考代码为只读。"
-            : "拖拽柱状图交换元素，或修改代码顶部的 arr = [...] ，系统会自动重新运行并更新可视化。"}
-        </div>
-      )}
+      <div className="flex min-w-0 flex-1 flex-col bg-white dark:bg-black">
+        <div className="flex h-screen flex-col overflow-hidden">
+          <header className="shrink-0 border-b border-slate-200 bg-white dark:border-zinc-800 dark:bg-zinc-900">
+            <div className="flex flex-wrap items-center gap-2 px-4 py-2">
+              <div className="min-w-0 flex-1">
+                <h1 className="truncate text-base font-bold text-slate-900 dark:text-zinc-100">
+                  {algorithm.name}
+                </h1>
+                <p className="text-xs text-slate-500 dark:text-zinc-400">
+                  {algorithm.chapter} · {algorithm.time_complexity} · {algorithm.space_complexity}
+                  <span className="mx-1.5 text-slate-300 dark:text-zinc-600">|</span>
+                  <span className="text-slate-400 dark:text-zinc-500">{modeHint}</span>
+                </p>
+              </div>
+              <ThemeToggle />
+              <ModeToggle mode={pageMode} onChange={setPageMode} />
+            </div>
 
-      {!isPractice && agentMode && (
-        <div className="rounded-lg border border-indigo-200 bg-indigo-50 px-4 py-3 text-sm text-indigo-900">
-          <strong>概念演示：</strong>
-          进入页面自动加载 {algorithm.name} 的逐步讲解，使用下方播放条控制进度；右侧代码随步骤高亮。
-        </div>
-      )}
-
-      {!isPractice && !agentMode && (
-        <div className="rounded-lg border border-indigo-200 bg-indigo-50 px-4 py-3 text-sm text-indigo-900">
-          <strong>教学模式：</strong>
-          {needsTarget
-            ? "二分查找要求数组已升序排列。修改上方数组或下方 Python 代码后，系统会"
-            : "修改上方数组或下方 Python 算法代码后，系统会"}
-          <strong>自动执行你的实现</strong>（约 0.6s）并生成逐步可视化；代码行高亮来自实际运行轨迹。
-        </div>
-      )}
-
-      {!isPractice && !agentMode && (
-        <ArrayInputPanel
-          arrayText={arrayText}
-          targetText={targetText}
-          showTarget={needsTarget}
-          sortedRequired={needsTarget}
-          showRunButton={false}
-          onArrayChange={handleArrayTextChange}
-          onTargetChange={handleTargetTextChange}
-          onPreset={handlePreset}
-          loading={loading}
-          error={error}
-        />
-      )}
-
-      <div className="grid gap-4 lg:grid-cols-2 lg:items-stretch">
-        <div className="flex min-h-0 flex-col gap-4">
-          <div className="min-h-0 flex-1">
-            {agentMode ? (
-              <AgentFlowVisualizer step={currentStepData} loading={loading} />
-            ) : isPractice ? (
-              <ArrayVisualizer
-                step={currentStepData}
-                liveArray={liveArray}
-                loading={loading}
-                draggable
-                onArrayChange={handleDragArrayChange}
-              />
-            ) : (
-              <ArrayVisualizer step={currentStepData} />
+            {!isPractice && !agentMode && (
+              <div className="border-t border-slate-100 px-4 py-1 dark:border-zinc-800">
+                <ArrayInputPanel
+                  arrayText={arrayText}
+                  targetText={targetText}
+                  showTarget={needsTarget}
+                  sortedRequired={needsTarget}
+                  showRunButton={false}
+                  compact
+                  onArrayChange={handleArrayTextChange}
+                  onTargetChange={handleTargetTextChange}
+                  onPreset={handlePreset}
+                  loading={loading}
+                  error={error}
+                />
+              </div>
             )}
-          </div>
+          </header>
 
-          {(steps.length > 0 || loading) && <PlaybackBar className="shrink-0" />}
-        </div>
+          <div className="flex min-h-0 flex-1 flex-col gap-2 overflow-hidden px-4 py-2">
+            <section className="flex shrink-0 flex-col gap-1.5">
+              <div className="h-[450px] shrink-0 overflow-hidden">
+                {agentMode ? (
+                  <AgentFlowVisualizer step={currentStepData} loading={loading} compact />
+                ) : isPractice ? (
+                  <ArrayVisualizer
+                    step={currentStepData}
+                    liveArray={liveArray}
+                    loading={loading}
+                    draggable
+                    compact
+                    onArrayChange={handleDragArrayChange}
+                  />
+                ) : (
+                  <ArrayVisualizer step={currentStepData} compact />
+                )}
+              </div>
+              <PlaybackBar compact alwaysShow className="shrink-0" />
+            </section>
 
-        <div className="flex min-h-0 flex-col gap-4">
-          <ExplanationCard step={currentStepData} summary={summary} />
-          <div className="min-h-0 flex-1">
-            {agentMode ? (
-              <CodePanel algorithm={algorithm} step={currentStepData} />
-            ) : (
-              <EditableCodePanel
-                algorithm={algorithm}
-                step={currentStepData}
-                code={codeDraft}
-                onChange={setCodeDraft}
-                parseError={parseError}
-                mode={isPractice ? "practice" : "teach"}
-              />
-            )}
+            <section className="grid h-[350px] shrink-0 grid-cols-1 gap-2 overflow-hidden md:grid-cols-2">
+              <div className="min-h-0 overflow-hidden">
+                {agentMode ? (
+                  <CodePanel algorithm={algorithm} step={currentStepData} compact />
+                ) : (
+                  <EditableCodePanel
+                    algorithm={algorithm}
+                    step={currentStepData}
+                    code={codeDraft}
+                    onChange={setCodeDraft}
+                    parseError={parseError}
+                    mode={isPractice ? "practice" : "teach"}
+                    compact
+                  />
+                )}
+              </div>
+              <div className="min-h-0 overflow-hidden">
+                <ExplanationCard step={currentStepData} summary={summary} compact />
+              </div>
+            </section>
+
+            {error && <p className="shrink-0 text-xs text-rose-500 dark:text-rose-400">{error}</p>}
           </div>
         </div>
+
+        <div className="shrink-0 space-y-4 px-4 py-4">
+          <ReferencesPanel
+            references={algorithm.references ?? []}
+            disclaimer={algorithm.disclaimer}
+            lastReviewed={algorithm.last_reviewed}
+          />
+
+          <CheckInPanel
+            algorithmId={algorithm.id}
+            algorithmName={algorithm.name}
+            chapter={algorithm.chapter}
+            mode={pageMode}
+            chapterAlgorithmIds={
+              chapterAlgorithmIds.length > 0 ? chapterAlgorithmIds : [algorithm.id]
+            }
+            totalAlgorithms={allAlgorithmIds.length > 0 ? allAlgorithmIds.length : 1}
+            canCheckIn={reachedEnd}
+          />
+        </div>
       </div>
-
-      <ReferencesPanel
-        references={algorithm.references ?? []}
-        disclaimer={algorithm.disclaimer}
-        lastReviewed={algorithm.last_reviewed}
-      />
-
-      {(reachedEnd || alreadyCheckedIn) && (
-        <CheckInPanel
-          algorithmId={algorithm.id}
-          algorithmName={algorithm.name}
-          chapter={algorithm.chapter}
-          mode={pageMode}
-          chapterAlgorithmIds={
-            chapterAlgorithmIds.length > 0 ? chapterAlgorithmIds : [algorithm.id]
-          }
-          totalAlgorithms={allAlgorithmIds.length > 0 ? allAlgorithmIds.length : 1}
-          visible={reachedEnd || alreadyCheckedIn}
-        />
-      )}
-
-      {error && (
-        <p className="text-sm text-rose-600">{error}</p>
-      )}
     </div>
   );
 }

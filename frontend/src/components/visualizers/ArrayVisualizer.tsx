@@ -15,6 +15,9 @@ interface Props {
   loading?: boolean;
   draggable?: boolean;
   onArrayChange?: (array: number[]) => void;
+  expanded?: boolean;
+  /** 压缩高度，用于一屏布局 */
+  compact?: boolean;
 }
 
 const BAR_TRANSITION = "transition-all duration-300 ease-in-out";
@@ -25,7 +28,10 @@ export function ArrayVisualizer({
   loading = false,
   draggable = false,
   onArrayChange,
+  expanded = false,
+  compact = false,
 }: Props) {
+  const chartHeight = compact ? 300 : expanded ? 300 : CHART_HEIGHT;
   const [dragIndex, setDragIndex] = useState<number | null>(null);
   const [overIndex, setOverIndex] = useState<number | null>(null);
 
@@ -39,8 +45,10 @@ export function ArrayVisualizer({
   if (!displayArray || displayArray.length === 0) {
     return (
       <div
-        className={`flex h-full min-h-80 items-center justify-center rounded-xl border border-dashed bg-white text-slate-500 ${
-          draggable ? "border-emerald-300 bg-emerald-50/30" : "border-slate-300"
+        className={`flex h-full items-center justify-center rounded-xl border border-dashed bg-white text-sm text-slate-600 dark:bg-zinc-900 dark:text-zinc-400 ${
+          draggable
+            ? "border-emerald-300 bg-emerald-50/30 dark:border-emerald-800 dark:bg-emerald-950/30"
+            : "border-slate-300 dark:border-zinc-600"
         }`}
       >
         {draggable
@@ -64,18 +72,22 @@ export function ArrayVisualizer({
 
   return (
     <div
-      className={`flex h-full flex-col rounded-xl bg-white p-6 shadow-sm ${
-        draggable ? "border-2 border-emerald-200" : "border border-slate-200"
+      className={`flex h-full flex-col rounded-xl border bg-white shadow-sm dark:bg-zinc-900 ${
+        compact ? "p-2" : expanded ? "p-4" : "p-6"
+      } ${
+        draggable
+          ? "border-2 border-emerald-200 dark:border-emerald-800"
+          : "border border-slate-200 dark:border-zinc-700"
       }`}
     >
-      <div className="mb-4 flex flex-wrap items-center gap-2 text-xs">
+      <div className={`flex flex-wrap items-center gap-1.5 ${compact ? "mb-1 text-[10px]" : "mb-2 gap-2 text-xs"}`}>
         {draggable && (
-          <span className="rounded-full bg-emerald-100 px-3 py-1 text-xs font-semibold text-emerald-800">
+          <span className="rounded-full bg-emerald-100 px-3 py-1 text-xs font-semibold text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300">
             练习模式 · 拖拽交换
           </span>
         )}
         {target !== null && (
-          <span className="rounded-full bg-emerald-100 px-3 py-1 font-semibold text-emerald-800">
+          <span className="rounded-full bg-emerald-100 px-3 py-1 font-semibold text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300">
             target = {target}
           </span>
         )}
@@ -83,25 +95,27 @@ export function ArrayVisualizer({
           Object.entries(step.pointers).map(([name, value]) => (
             <span
               key={name}
-              className="rounded-full bg-slate-100 px-2 py-1 font-medium text-slate-700"
+              className="rounded-full bg-slate-100 px-2 py-1 font-medium text-slate-700 dark:bg-zinc-800 dark:text-zinc-300"
             >
               {name} = {value}
             </span>
           ))}
         {hasRange && step && (
-          <span className="rounded-full bg-sky-50 px-2 py-1 text-sky-700">
+          <span className="rounded-full bg-sky-50 px-2 py-1 text-sky-700 dark:bg-sky-950 dark:text-sky-300">
             搜索区间 [{step.pointers.left}, {step.pointers.right}]
           </span>
         )}
       </div>
 
       <div
-        className="relative flex items-end justify-center gap-3 rounded-lg bg-slate-50 px-4 pb-2 pt-10"
-        style={{ minHeight: CHART_HEIGHT + 48 }}
+        className={`relative flex flex-1 items-end justify-center gap-2 rounded-lg border border-slate-200 bg-white px-3 pb-1 pt-4 dark:border-zinc-700 dark:bg-zinc-800 ${
+          compact ? "gap-1.5" : "gap-3"
+        }`}
+        style={{ minHeight: chartHeight + (compact ? 32 : 48) }}
       >
         {displayArray.map((value, index) => {
           const role = step ? getIndexRole(index, step) : "default";
-          const barHeight = computeBarHeight(value, displayArray, CHART_HEIGHT);
+          const barHeight = computeBarHeight(value, displayArray, chartHeight);
           const label = step ? pointerLabel(index, step) : null;
           const isDragging = dragIndex === index;
           const isOver =
@@ -150,10 +164,10 @@ export function ArrayVisualizer({
 
               <div
                 className="flex w-full flex-col items-center justify-end"
-                style={{ height: CHART_HEIGHT }}
+                style={{ height: chartHeight }}
               >
                 <span
-                  className={`mb-1 text-sm font-bold text-slate-800 ${BAR_TRANSITION}`}
+                  className={`mb-1 text-sm font-bold text-slate-800 dark:text-zinc-200 ${BAR_TRANSITION}`}
                 >
                   {value}
                 </span>
@@ -161,19 +175,23 @@ export function ArrayVisualizer({
                   className={`w-full rounded-t-md ${BAR_TRANSITION} ${
                     step
                       ? barClasses(role, step.action)
-                      : "bg-indigo-400 ring-2 ring-indigo-200"
+                      : "bg-indigo-400 ring-2 ring-indigo-200 dark:bg-indigo-500 dark:ring-indigo-800"
                   } ${isOver ? "ring-4 ring-emerald-400" : ""}`}
                   style={{ height: barHeight }}
                 />
               </div>
 
-              <span className="mt-2 text-[11px] font-medium text-slate-500">[{index}]</span>
+              <span className="mt-2 text-[11px] font-medium text-slate-500 dark:text-zinc-400">[{index}]</span>
             </div>
           );
         })}
       </div>
 
-      <div className="mt-4 flex flex-wrap gap-3 border-t pt-3 text-[11px] text-slate-500">
+      <div
+        className={`flex flex-wrap gap-1.5 border-t border-slate-200 text-[10px] text-slate-600 dark:border-zinc-700 dark:text-zinc-400 ${
+          compact ? "mt-1 pt-1" : expanded ? "mt-2 gap-2 pt-2" : "mt-4 gap-3 pt-3 text-[11px]"
+        }`}
+      >
         <span className="flex items-center gap-1">
           <span className="inline-block h-3 w-3 rounded-sm bg-indigo-400" /> 普通
         </span>
@@ -187,12 +205,12 @@ export function ArrayVisualizer({
           <span className="inline-block h-3 w-3 rounded-sm bg-emerald-500" /> 找到 / 完成
         </span>
         <span className="flex items-center gap-1">
-          <span className="inline-block h-3 w-3 rounded-sm bg-slate-200" /> 排除区间
+          <span className="inline-block h-3 w-3 rounded-sm bg-slate-200 dark:bg-zinc-600" /> 排除区间
         </span>
       </div>
 
-      {draggable && (
-        <p className="mt-3 text-xs text-slate-500">
+      {draggable && !expanded && (
+        <p className="mt-3 text-xs text-slate-500 dark:text-zinc-400">
           提示：按住柱子拖到另一个位置松开即可交换；播放条单步/自动播放时柱高与颜色会平滑过渡。
         </p>
       )}

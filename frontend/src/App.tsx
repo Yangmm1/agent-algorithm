@@ -3,13 +3,16 @@ import { BrowserRouter, Route, Routes } from "react-router-dom";
 import { HomePage } from "./pages/HomePage";
 import { LearnPage } from "./pages/LearnPage";
 import { useLearningProgressStore } from "./stores/learningProgressStore";
+import { useThemeStore } from "./stores/themeStore";
 
 function AppRoutes() {
-  const hydrate = useLearningProgressStore((s) => s.hydrate);
+  const hydrateProgress = useLearningProgressStore((s) => s.hydrate);
+  const hydrateTheme = useThemeStore((s) => s.hydrate);
 
   useEffect(() => {
-    hydrate();
-  }, [hydrate]);
+    hydrateProgress();
+    hydrateTheme();
+  }, [hydrateProgress, hydrateTheme]);
 
   return (
     <Routes>
