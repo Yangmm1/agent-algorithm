@@ -24,6 +24,9 @@ export function RLTriangleScene({ viz }: Props) {
   const trajectory = (viz.trajectory as TrajectoryStep[]) ?? [];
   const updates = viz.updates as { actor?: string; critic?: string } | undefined;
   const hasTarget = trajectory.some((row) => row.target !== undefined);
+  const hasV = trajectory.some((row) => row.V !== undefined);
+  const hasVNext = trajectory.some((row) => row.V_next !== undefined);
+  const hasAdvantage = trajectory.some((row) => row.A !== undefined);
   const cellClass =
     "whitespace-nowrap border-r border-slate-200 px-2 py-1.5 text-center last:border-r-0";
 
@@ -62,10 +65,10 @@ export function RLTriangleScene({ viz }: Props) {
                 <th className={cellClass}>状态 s</th>
                 <th className={cellClass}>动作 a</th>
                 <th className={cellClass}>奖励 r</th>
-                {trajectory[0]?.V !== undefined && <th className={cellClass}>V(s)</th>}
-                {trajectory[0]?.V_next !== undefined && <th className={cellClass}>V(s')</th>}
+                {hasV && <th className={cellClass}>V(s)</th>}
+                {hasVNext && <th className={cellClass}>V(s')</th>}
                 {hasTarget && <th className={cellClass}>TD target</th>}
-                {trajectory[0]?.A !== undefined && <th className={cellClass}>优势 A</th>}
+                {hasAdvantage && <th className={cellClass}>优势 A</th>}
               </tr>
             </thead>
             <tbody>
@@ -75,24 +78,24 @@ export function RLTriangleScene({ viz }: Props) {
                   <td className={`${cellClass} font-mono`}>{row.state}</td>
                   <td className={cellClass}>{row.action}</td>
                   <td className={`${cellClass} text-emerald-700`}>{row.reward}</td>
-                  {row.V !== undefined && (
-                    <td className={`${cellClass} text-sky-700`}>{row.V}</td>
+                  {hasV && (
+                    <td className={`${cellClass} text-sky-700`}>{row.V ?? "—"}</td>
                   )}
-                  {row.V_next !== undefined && (
-                    <td className={`${cellClass} text-sky-600`}>{row.V_next}</td>
+                  {hasVNext && (
+                    <td className={`${cellClass} text-sky-600`}>{row.V_next ?? "—"}</td>
                   )}
                   {hasTarget && (
                     <td className={`${cellClass} font-mono text-amber-800`}>
                       {row.target ?? "—"}
                     </td>
                   )}
-                  {row.A !== undefined && (
+                  {hasAdvantage && (
                     <td
                       className={`${cellClass} font-semibold ${
-                        row.A.includes("✓") ? "text-emerald-600" : row.A.includes("✗") ? "text-rose-600" : ""
+                        row.A?.includes("✓") ? "text-emerald-600" : row.A?.includes("✗") ? "text-rose-600" : ""
                       }`}
                     >
-                      {row.A}
+                      {row.A ?? "—"}
                     </td>
                   )}
                 </tr>

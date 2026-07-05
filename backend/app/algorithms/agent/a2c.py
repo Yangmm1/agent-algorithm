@@ -102,9 +102,9 @@ class A2CGenerator(BaseStepGenerator):
                     "caption": "TD 误差作为 Advantage，比纯 MC 回报方差更小",
                     "highlight": "advantage",
                     "trajectory": [
-                        {"step": 1, "state": "s₁", "action": "→", "reward": "+1", "V": "0.80", "target": "2.19", "A": "+1.39 ✓"},
-                        {"step": 2, "state": "s₂", "action": "↑", "reward": "+0.5", "V": "1.20", "target": "1.00", "A": "-0.20 ✗"},
-                        {"step": 3, "state": "s₃", "action": "→", "reward": "+1", "V": "0.50", "target": "1.00", "A": "+0.50 ✓"},
+                        {"step": 1, "state": "s₁", "action": "→", "reward": "+1", "V": "0.80", "V_next": "1.20", "target": "2.19", "A": "+1.39 ✓"},
+                        {"step": 2, "state": "s₂", "action": "↑", "reward": "+0.5", "V": "1.20", "V_next": "0.50", "target": "1.00", "A": "-0.20 ✗"},
+                        {"step": 3, "state": "s₃", "action": "→", "reward": "+1", "V": "0.50", "V_next": "0.00", "target": "1.00", "A": "+0.50 ✓"},
                     ],
                     "formula": "targets = r + γ·V(s')·(1−done)  |  A = targets − V(s)",
                     "data_flow": [
