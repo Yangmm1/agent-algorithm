@@ -19,6 +19,7 @@ EXPECTED_IDS = {
     "drpo",
     "grpo",
     "gspo",
+    "ppo",
 }
 
 
@@ -46,7 +47,7 @@ def test_all_algorithms_have_references():
 
 def test_agent_algorithms_have_disclaimer():
     algorithms = _load_all()
-    agent_ids = {"a2c", "a3c", "maddpg", "a2a", "dpo", "drpo", "grpo", "gspo"}
+    agent_ids = {"a2c", "a3c", "maddpg", "a2a", "dpo", "drpo", "grpo", "gspo", "ppo"}
     for algo in algorithms:
         if algo.id in agent_ids:
             assert algo.disclaimer, f"{algo.id} agent algo needs disclaimer"

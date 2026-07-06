@@ -3,7 +3,7 @@ import pytest
 from app.algorithms.registry import run_algorithm
 from app.schemas.step import StepAction
 
-AGENT_IDS = ["a2a", "maddpg", "a2c", "a3c", "grpo", "gspo", "dpo", "drpo"]
+AGENT_IDS = ["a2a", "maddpg", "a2c", "a3c", "grpo", "gspo", "dpo", "drpo", "ppo"]
 
 
 @pytest.mark.parametrize("algorithm_id", AGENT_IDS)

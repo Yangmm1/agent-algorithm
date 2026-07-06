@@ -4,6 +4,7 @@ import { AsyncWorkersScene } from "./agentViz/AsyncWorkersScene";
 import { DirectRewardScene } from "./agentViz/DirectRewardScene";
 import { GroupCompareScene } from "./agentViz/GroupCompareScene";
 import { MultiAgentRLScene } from "./agentViz/MultiAgentRLScene";
+import { PPOScene } from "./agentViz/PPOScene";
 import { PreferenceScene } from "./agentViz/PreferenceScene";
 import { RLTriangleScene } from "./agentViz/RLTriangleScene";
 import { parseFlowData } from "./agentViz/types";
@@ -22,6 +23,8 @@ function SceneRouter({ viz, compact = false }: { viz: Record<string, unknown>; c
       return <AsyncWorkersScene viz={viz} />;
     case "group_compare":
       return <GroupCompareScene viz={viz} />;
+    case "ppo":
+      return <PPOScene viz={viz} />;
     case "preference":
       return <PreferenceScene viz={viz} />;
     case "direct_reward":

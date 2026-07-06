@@ -1,0 +1,53 @@
+{
+  "id": "ppo",
+  "name": "PPO",
+  "name_en": "Proximal Policy Optimization",
+  "category": "agent",
+  "chapter": "第9章 智能体算法",
+  "difficulty": 2,
+  "time_complexity": "O(T·K) rollout + K epochs",
+  "space_complexity": "O(T)",
+  "stable": null,
+  "visualizer": "agent_flow",
+  "tags": ["策略梯度", "Actor-Critic", "PPO-Clip", "GAE"],
+  "prerequisites": ["a2c"],
+  "default_input": { "scenario": "default" },
+  "code_python": "import torch\nimport torch.nn as nn\n\nclass PPONet(nn.Module):\n    def __init__(self, obs_dim, act_dim):\n        super().__init__()\n        self.fc = nn.Linear(obs_dim, 64)\n        self.actor = nn.Linear(64, act_dim)\n        self.critic = nn.Linear(64, 1)\n\n    def forward(self, x):\n        h = torch.relu(self.fc(x))\n        return self.actor(h), self.critic(h)\n\ndef collect_rollout(env, net, horizon=128):\n    \"\"\"采样 T 步，缓存 (s, a, log π_old, r, done)\"\"\"\n    return rollout(env, net, horizon)\n\ndef compute_gae(rewards, values, dones, gamma=0.99, lam=0.95):\n    \"\"\"Generalized Advantage Estimation (Schulman et al., 2016)\"\"\"\n    advantages, gae = [], 0.0\n    for t in reversed(range(len(rewards))):\n        delta = rewards[t] + gamma * values[t + 1] * (1 - dones[t]) - values[t]\n        gae = delta + gamma * lam * (1 - dones[t]) * gae\n        advantages.insert(0, gae)\n    returns = [a + v for a, v in zip(advantages, values[:-1])]\n    return returns, advantages\n\ndef ppo_update(net, optimizer, batch, clip_eps=0.2, epochs=4):\n    states, actions, old_log_probs, returns, advantages = batch\n    for _ in range(epochs):\n        logits, values = net(states)\n        dist = torch.distributions.Categorical(logits=logits)\n        log_probs = dist.log_prob(actions)\n        ratio = torch.exp(log_probs - old_log_probs)\n        surr1 = ratio * advantages\n        surr2 = torch.clamp(ratio, 1 - clip_eps, 1 + clip_eps) * advantages\n        policy_loss = -torch.min(surr1, surr2).mean()\n        value_loss = (returns - values.squeeze()).pow(2).mean()\n        loss = policy_loss + 0.5 * value_loss\n        optimizer.zero_grad()\n        loss.backward()\n        optimizer.step()",
+  "code_line_map": { "init": 4, "highlight": 13, "compare": 20, "pointer": 31, "done": 38 },
+  "content_level": "introductory",
+  "disclaimer": "概念演示：展示 PPO-Clip 的 rollout → GAE 优势 → clipped surrogate 多轮更新流程，省略 KL 早停、熵奖励等工程细节。对应 Schulman et al. (2017) 的 PPO-Clip 变体。",
+  "last_reviewed": "2026-07-06",
+  "references": [
+    {
+      "type": "paper",
+      "title": "Proximal Policy Optimization Algorithms",
+      "authors": "Schulman, Wolski, Dhariwal, Radford, Klimov",
+      "year": 2017,
+      "url": "https://arxiv.org/abs/1707.06347",
+      "doi": "10.48550/arXiv.1707.06347",
+      "role": "primary"
+    },
+    {
+      "type": "paper",
+      "title": "High-Dimensional Continuous Control Using Generalized Advantage Estimation",
+      "authors": "Schulman, Moritz, Levine, Jordan, Abbeel",
+      "year": 2016,
+      "url": "https://arxiv.org/abs/1506.02438",
+      "doi": "10.48550/arXiv.1506.02438",
+      "locator": "GAE 优势估计",
+      "role": "secondary"
+    },
+    {
+      "type": "tutorial",
+      "title": "Spinning Up - Proximal Policy Optimization",
+      "url": "https://spinningup.openai.com/en/latest/algorithms/ppo.html",
+      "role": "secondary"
+    },
+    {
+      "type": "documentation",
+      "title": "OpenAI Baselines: Proximal Policy Optimization",
+      "url": "https://openai.com/index/openai-baselines-ppo/",
+      "role": "secondary"
+    }
+  ]
+}

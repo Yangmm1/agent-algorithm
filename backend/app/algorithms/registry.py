@@ -7,6 +7,7 @@ from app.algorithms.agent.a3c import A3CGenerator
 from app.algorithms.agent.dpo_drpo import DPOGenerator, DRPOGenerator
 from app.algorithms.agent.grpo_gspo import GRPOGenerator, GSPOGenerator
 from app.algorithms.agent.maddpg import MADDPGGenerator
+from app.algorithms.agent.ppo import PPOGenerator
 from app.algorithms.searching.binary_search import BinarySearchGenerator
 from app.algorithms.sorting.bubble_sort import BubbleSortGenerator
 from app.algorithms.sorting.insertion_sort import InsertionSortGenerator
@@ -26,6 +27,7 @@ GENERATORS: dict[str, BaseStepGenerator] = {
     GSPOGenerator.algorithm_id: GSPOGenerator(),
     DPOGenerator.algorithm_id: DPOGenerator(),
     DRPOGenerator.algorithm_id: DRPOGenerator(),
+    PPOGenerator.algorithm_id: PPOGenerator(),
 }
 
 
