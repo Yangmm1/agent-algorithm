@@ -1,17 +1,33 @@
+import os
+from pathlib import Path
+
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import HTMLResponse
+from fastapi.staticfiles import StaticFiles
 
 from app.api import algorithms, run
 
+DIST_DIR = Path(__file__).resolve().parents[2] / "frontend" / "dist"
+
+DEFAULT_CORS_ORIGINS = [
+    "http://localhost:5173",
+    "http://127.0.0.1:5173",
+]
+
 app = FastAPI(title="Algorithm Learn API", version="0.1.0")
+
+
+def _cors_origins() -> list[str]:
+    raw = os.getenv("CORS_ORIGINS", "").strip()
+    if not raw:
+        return DEFAULT_CORS_ORIGINS
+    return [origin.strip() for origin in raw.split(",") if origin.strip()]
+
 
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=[
-        "http://localhost:5173",
-        "http://127.0.0.1:5173",
-    ],
+    allow_origins=_cors_origins(),
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
@@ -21,9 +37,18 @@ app.include_router(algorithms.router)
 app.include_router(run.router)
 
 
-@app.get("/", response_class=HTMLResponse)
-def root() -> str:
-    return """
+@app.get("/health")
+def health() -> dict[str, str]:
+    return {"status": "ok"}
+
+
+if DIST_DIR.is_dir():
+    app.mount("/", StaticFiles(directory=DIST_DIR, html=True), name="frontend")
+else:
+
+    @app.get("/", response_class=HTMLResponse)
+    def root() -> str:
+        return """
 <!DOCTYPE html>
 <html lang="zh-CN">
 <head>
@@ -44,13 +69,9 @@ def root() -> str:
   <div class="box">
     <strong><a href="http://localhost:5173">http://localhost:5173</a></strong>
     <p style="margin: 8px 0 0">需先在另一个终端运行：<code>cd frontend</code> → <code>npm run dev</code></p>
+    <p style="margin: 8px 0 0">或生产模式：<code>cd frontend</code> → <code>npm run build</code>，再重启本服务。</p>
   </div>
   <p>API 文档：<a href="/docs">/docs</a> · 健康检查：<a href="/health">/health</a></p>
 </body>
 </html>
 """
-
-
-@app.get("/health")
-def health() -> dict[str, str]:
-    return {"status": "ok"}
