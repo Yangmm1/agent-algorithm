@@ -1,14 +1,18 @@
+import logging
 import os
 from pathlib import Path
 
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import HTMLResponse
+from fastapi.responses import FileResponse, HTMLResponse
 from fastapi.staticfiles import StaticFiles
 
 from app.api import algorithms, run
 
+logger = logging.getLogger(__name__)
+
 DIST_DIR = Path(__file__).resolve().parents[2] / "frontend" / "dist"
+INDEX_HTML = DIST_DIR / "index.html"
 
 DEFAULT_CORS_ORIGINS = [
     "http://localhost:5173",
@@ -42,8 +46,29 @@ def health() -> dict[str, str]:
     return {"status": "ok"}
 
 
-if DIST_DIR.is_dir():
-    app.mount("/", StaticFiles(directory=DIST_DIR, html=True), name="frontend")
+@app.on_event("startup")
+def log_frontend_status() -> None:
+    if INDEX_HTML.is_file():
+        logger.info("Serving frontend from %s", DIST_DIR)
+        return
+    logger.warning("Frontend build not found at %s; serving API fallback page", INDEX_HTML)
+
+
+if INDEX_HTML.is_file():
+    assets_dir = DIST_DIR / "assets"
+    if assets_dir.is_dir():
+        app.mount("/assets", StaticFiles(directory=assets_dir), name="assets")
+
+    @app.get("/")
+    def serve_index() -> FileResponse:
+        return FileResponse(INDEX_HTML)
+
+    @app.get("/{spa_path:path}")
+    def serve_spa(spa_path: str) -> FileResponse:
+        target = DIST_DIR / spa_path
+        if spa_path and target.is_file():
+            return FileResponse(target)
+        return FileResponse(INDEX_HTML)
 else:
 
     @app.get("/", response_class=HTMLResponse)
